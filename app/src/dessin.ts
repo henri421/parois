@@ -1,8 +1,9 @@
 /** Coupe de la paroi et diagrammes q, V, M, w sur une meme echelle verticale. PUR ; attributs en ligne : le SVG tient seul. */
 
 import { echapper, nombreAffiche } from 'aedificium-ui';
-import { calculDePhase, type Calcul, type Resultat } from './form';
+import { calculDePhase, type Calcul } from './form';
 import type { ResultatPhases } from '../../src/phases';
+import type { ResultatParoi } from '../../src/parois';
 import { T } from './textes';
 import { nature } from './vue';
 
@@ -183,7 +184,7 @@ export function dessinPhasage(c: Calcul, rp: ResultatPhases, vue: 'enveloppe' | 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${largeur} ${HAUT + TRACE + 26}" role="img" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" aria-label="${T('Coupe de la paroi et enveloppes des phases', 'Wall section and envelopes of the phases')}">${corps}</svg>`;
 }
 
-export function coupeEtDiagrammes(c: Calcul, r: Resultat, o: OptionsDessin): string {
+export function coupeEtDiagrammes(c: Calcul, r: ResultatParoi, o: OptionsDessin): string {
   const combi = r.combinaisons.find((x) => x.nom === o.combinaison) ?? r.combinaisons[0];
   const echelle = TRACE / c.donnees.L;
   const y = (z: number): number => HAUT + z * echelle;

@@ -135,3 +135,29 @@ précédent est dans l'historique git.
 - `npm test` : 131 tests passent.
 - Typecheck et build passent.
 - Banc : Phase 1 passe de 2,034 à 0,998 avec δ/φ = 0,34.
+
+## Lot G4 : coefficient global sur la résistance du sol (méthode classique)
+
+**Fichiers modifiés**
+- `app/src/form.ts` : `Saisie` gagne `methodeClassique` (faux par défaut) et `FminSol` (`'1,6'`) ; `Calcul` gagne `global: number | null` ; `Resultat` devient `ResultatParoi & { global: FacteurGlobal | null }` ; lecture du seuil (`lireSeuilGlobal`) ; `verifier` calcule `facteurGlobal` et bascule l’erreur de butée insuffisante en alerte ; `calculDePhase` porte `global: null`.
+- `app/src/vue.ts` : type `Verification` gagne `'global'` ; `verdictsHtml` ajoute le groupe et la carte « Coefficient global sur tan φ′, c′, c_u » quand `r.global` est présent.
+- `app/src/note.ts` : `noteDuCalcul` ajoute la dernière vérification « Coefficient global (méthode classique) » ; `tableaux` prend un `ResultatParoi`.
+- `app/src/dessin.ts` : `coupeEtDiagrammes` prend un `ResultatParoi` (changement de type seul).
+- `app/index.html`, `app/en/index.html` : groupe « Méthode classique » / « Classical method » avant la génération d’Eurocode.
+- `HANDOFF.md` : ce compte rendu.
+
+**Décisions**
+- `Resultat` garde `global` obligatoire, comme spécifié. Les fonctions d’affichage et de dessin qui ne lisent pas ce champ (`verdictsHtml`, `verificationsDe`, `clauseRotation`, `tableaux`, `coupeEtDiagrammes`) prennent `ResultatParoi`, ce qui laisse passer les résultats de phase sans fabriquer un faux `global`.
+- `verdictsHtml` reçoit `ResultatParoi & { global?: FacteurGlobal | null }` et teste `r.global != null` : un résultat de phase n’affiche donc pas de carte globale, la carte n’apparaissant que pour le cas final.
+- `calculDePhase` pose `global: null` sur le `Calcul` intermédiaire ; seule la phase finale réutilise le `Calcul` d’origine (avec son seuil).
+- Le seuil n’est lu que si la méthode est active (`lireSeuilGlobal` retourne `null` sinon), ce qui évite de refuser un fichier ancien ou une saisie sans rapport.
+- Aucune modification de `main.ts` : le liage gère déjà les cases à cocher `data-champ` (`ecrireSaisie` / `lireEdition`).
+
+**Points douteux**
+- Le message d’erreur de `facteurGlobal` (butée insuffisante) vient du noyau, en français seul ; il passe en alerte et n’est pas traduit en anglais, comme les autres messages du noyau.
+- `app/src/dessin.ts` a été touché pour un changement de type seulement, alors qu’il ne figurait pas dans la liste des fichiers cités : sans cela, `tsc` refusait le résultat de phase.
+- Les erreurs de `src/formules.ts` (fichier non suivi) restent présentes avant et après ; elles sont hors périmètre.
+
+**Statut des tests**
+- `npx vitest run` : 18 fichiers, 144 tests passent.
+- `npx tsc --noEmit -p .` : aucune erreur hors `src/formules.ts` (erreurs préexistantes).

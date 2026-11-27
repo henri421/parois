@@ -4,6 +4,7 @@ import { avertissement2eGeneration, avertissementAnnexeLu, nombreAffiche, tauxAf
 import { verifierAcier, type ElementAcier } from '../../src/acier';
 import { verifierFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
+import type { ResultatParoi } from '../../src/parois';
 import { coupeEtDiagrammes, dessinPhasage } from './dessin';
 import { calculDePhase, verifierPhasage, type Calcul, type Resultat } from './form';
 import { phrase, T } from './textes';
@@ -25,7 +26,7 @@ const combinaisons = (g: 1 | 2): string[] => (g === 2
     T('Situations durables et transitoires.', 'Persistent and transient situations.'),
   ]);
 
-function tableaux(c: Calcul, r: Resultat, prefixe = '', valeurs = true): ElementNote[] {
+function tableaux(c: Calcul, r: ResultatParoi, prefixe = '', valeurs = true): ElementNote[] {
   const pas = 0.5;
   const x = r.combinaisons.find((k) => k.nom === r.gouvernant.combinaison) ?? r.combinaisons[0];
   const lignes: string[][] = [];
@@ -125,6 +126,14 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
   const rp = verifierPhasage(calcul);
   const ph = rp === null ? null : notePhasee(calcul, rp);
   const verifications: Verif[] = ph !== null ? ph.verifications : verificationsDe(calcul, r, fond, '');
+  if (r.global !== null) {
+    verifications.push({
+      nom: T('Coefficient global (méthode classique)', 'Global factor (classical method)'),
+      clause: 'F ≥ Fmin',
+      taux: r.global.taux,
+      ok: r.global.conforme,
+    });
+  }
   const nf = (v: number | null): string => (v === null ? 'auto' : nombreAffiche(v, 3));
   const norme = d.norme.generation === 2
     ? 'EN 1997-3:2025, EN 1990:2023'

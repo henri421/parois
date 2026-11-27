@@ -4,6 +4,8 @@ import { echapper, nombreAffiche, notationHtml, tauxAffiche, traduireSource, typ
 import { verifierAcier, type ElementAcier } from '../../src/acier';
 import { verifierFond, type ResultatFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
+import type { ResultatParoi } from '../../src/parois';
+import type { FacteurGlobal } from '../../src/global';
 import { calculDePhase, modeleBande, type Calcul, type Resultat, type Saisie } from './form';
 import { phrase, T } from './textes';
 
@@ -57,7 +59,7 @@ export const clauses = (g: 1 | 2) => (g === 2
   : { rotation: 'EN 1997-1:2004, 9.7.4', paroi: '9.7.6', appui: '9.7.7', service: '9.8', eau: '2.4.7.5',
     hyd: 'EN 1997-1:2004, 2.4.7.5', fond: '7.6.6, D.24', vertical: 'EN 1997-1:2004, 9.7.5' });
 
-export const clauseRotation = (r: Resultat): string => clauses(r.generation).rotation;
+export const clauseRotation = (r: ResultatParoi): string => clauses(r.generation).rotation;
 
 /** Nature d'une charge, affichee. */
 export const nature = (n: string): string => (n === 'permanente' ? T('permanente', 'permanent') : 'variable');
@@ -170,7 +172,7 @@ export function phasesHtml(s: Saisie): string {
 // Verdicts
 // -------------------------------------------------------------------------------------------------
 
-type Verification = 'rotation' | 'acier' | 'hyd' | 'fond' | 'vertical';
+type Verification = 'rotation' | 'acier' | 'hyd' | 'fond' | 'vertical' | 'global';
 
 function carteTaux(titre: string, clause: string, taux: number, corps: string, gouvernant: boolean, verification: Verification = 'rotation'): string {
   const classe = Number.isFinite(taux) && taux <= 1 ? 'ok' : 'refus';
@@ -204,7 +206,7 @@ const corpsAcier = (e: ElementAcier): string => {
   return erreur === '' ? nombres : `${nombres} ${erreur}`;
 };
 
-export function verdictsHtml(c: Calcul, r: Resultat): string {
+export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlobal | null }): string {
   const cl = clauses(r.generation);
   let h = `<div class="groupe">${T('Résistance du terrain', 'Ground resistance')}</div>`;
   for (const x of r.combinaisons) {
@@ -266,13 +268,24 @@ export function verdictsHtml(c: Calcul, r: Resultat): string {
   if (r.alertes.length > 0) {
     h += `<div class="alertes"><h3>${T('Alertes', 'Warnings')}</h3><ul>${r.alertes.map((a) => `<li>${txt(a)}</li>`).join('')}</ul></div>`;
   }
+  if (r.global != null) {
+    const g = r.global;
+    const signe = g.taux > 1 ? '&lt;' : '≥';
+    h += `<div class="groupe">${T('Méthode classique (hors Eurocode)', 'Classical method (outside Eurocode)')}</div>`;
+    h += carteTaux(
+      T('Coefficient global sur tan φ′, c′, c_u', 'Global factor on tan φ′, c′, c_u'),
+      'F ≥ Fmin', g.taux,
+      `F = ${aff(g.F, 2)} ${signe} Fmin = ${aff(g.Fmin, 2)}${T(' : facteur qui amène la paroi à l’équilibre limite pour sa fiche réelle, actions à 1.',
+        ': factor bringing the wall to limit equilibrium for its actual embedment, actions at 1.')}`,
+      false, 'global');
+  }
   return h;
 }
 
 export type Verif = VerificationNote & { taux: number };
 
 /** Verifications d'un calcul (une phase ou la configuration finale), noms prefixes. */
-export function verificationsDe(calcul: Calcul, r: Resultat, fond: ResultatFond, prefixe: string): Verif[] {
+export function verificationsDe(calcul: Calcul, r: ResultatParoi, fond: ResultatFond, prefixe: string): Verif[] {
   const acier = verifierAcier(calcul.donnees, r, calcul.acier);
   const cl = clauses(r.generation);
   return [

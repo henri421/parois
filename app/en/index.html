@@ -92,6 +92,13 @@
           </fieldset>
 
           <fieldset>
+            <legend>Classical method</legend>
+            <label class="case"><input type="checkbox" data-champ="methodeClassique" /> Compute the global factor</label>
+            <label class="ligne"><span>Required F</span><input type="text" inputmode="decimal" data-champ="FminSol" /></label>
+            <span class="source">Outside Eurocode. Usual value 1.6 on tan φ′. Slower calculation (about twenty wall calculations).</span>
+          </fieldset>
+
+          <fieldset>
             <legend>Eurocode generation</legend>
             <div class="generations">
               <button type="button" data-generation="1re">1<sup>st</sup> (EN 1997-1:2004)</button>

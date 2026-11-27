@@ -92,6 +92,13 @@
           </fieldset>
 
           <fieldset>
+            <legend>Méthode classique</legend>
+            <label class="case"><input type="checkbox" data-champ="methodeClassique" /> Calculer le coefficient global</label>
+            <label class="ligne"><span>F requis</span><input type="text" inputmode="decimal" data-champ="FminSol" /></label>
+            <span class="source">Hors Eurocode. Valeur usuelle 1,6 sur tan φ′. Calcul plus lent (une vingtaine de calculs de la paroi).</span>
+          </fieldset>
+
+          <fieldset>
             <legend>Génération d’Eurocode</legend>
             <div class="generations">
               <button type="button" data-generation="1re">1<sup>re</sup> (EN 1997-1:2004)</button>

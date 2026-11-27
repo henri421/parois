@@ -19,6 +19,7 @@ import {
 import type { DonneesAcier } from '../../src/acier';
 import { donneesDePhase, phasesAutomatiques, verifierPhases, type Phase, type ResultatPhases } from '../../src/phases';
 import { verifierParoi as calculParoi } from '../../src/parois';
+import { facteurGlobal, type FacteurGlobal } from '../../src/global';
 import { verifierFond } from '../../src/fond';
 import { T } from './textes';
 
@@ -57,14 +58,18 @@ export interface Saisie {
   largeurFouille: string; longueurFouille: string; poidsParoi: string;
   /** Calcul phase (lot F) : absents des fichiers anciens, ils y prennent leurs valeurs par defaut. */
   phasage: boolean; surexcavation: string; phases: SaisiePhase[];
+  /** Methode classique (lot G4) : absents des fichiers anciens, ils y prennent leurs valeurs par defaut. */
+  methodeClassique: boolean; FminSol: string;
 }
 
 export interface Calcul {
   saisie: Saisie; donnees: DonneesParoi; acier: DonneesAcier;
   /** Phases du calcul phase, la finale en dernier ; null sans phasage. */
   phases: Phase[] | null;
+  /** Seuil global lu (methode classique), null si desactivee. */
+  global: number | null;
 }
-export type Resultat = ResultatParoi;
+export type Resultat = ResultatParoi & { global: FacteurGlobal | null };
 export type Lecture = { ok: true; calcul: Calcul } | { ok: false; message: string };
 
 const FORMAT = 'parois/1';
@@ -97,6 +102,7 @@ export function saisieParDefaut(): Saisie {
     profilParoi: '', nuance: 'S235', entraxeProfils: '2,5',
     largeurFouille: '', longueurFouille: '', poidsParoi: '',
     phasage: false, surexcavation: '0,5', phases: [],
+    methodeClassique: false, FminSol: '1,6',
   };
 }
 
@@ -242,6 +248,14 @@ function lireModifications(s: Saisie): Modifications | undefined {
   return Object.keys(m).length === 0 ? undefined : m;
 }
 
+/** Seuil global de la methode classique : non lu si la methode est desactivee, strictement positif sinon. */
+function lireSeuilGlobal(s: Saisie): number | null {
+  if (!s.methodeClassique) return null;
+  const F = nb(s.FminSol, T('F requis', 'Required F'));
+  if (!(F > 0)) throw new Refus(T('Le seuil global F requis doit être strictement positif.', 'The required global factor F must be strictly positive.'));
+  return F;
+}
+
 export function lireSaisie(s: Saisie): Lecture {
   try {
     const forme = FORMES.includes(s.forme as FormeRedistribution) ? (s.forme as FormeRedistribution) : 'aucune';
@@ -262,14 +276,28 @@ export function lireSaisie(s: Saisie): Lecture {
       fouille: lireFouille(s),
       poidsParoi: lirePoids(s),
     };
-    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), phases: s.phasage ? lirePhases(s, donnees) : null } };
+    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s) } };
   } catch (e) {
     if (e instanceof Refus) return { ok: false, message: e.message };
     throw e;
   }
 }
 
-export const verifier = (c: Calcul): Resultat => verifierParoi(c.donnees);
+/**
+ * Calcul du cas final : le resultat de la paroi, augmente du coefficient global quand la methode
+ * classique est active. Butee insuffisante : le coefficient n'est pas calculable, son message passe
+ * en alerte et le resultat sort sans coefficient.
+ */
+export function verifier(c: Calcul): Resultat {
+  const r = verifierParoi(c.donnees);
+  if (c.global === null) return { ...r, global: null };
+  try {
+    return { ...r, global: facteurGlobal(c.donnees, c.global) };
+  } catch (e) {
+    r.alertes.push(e instanceof Error ? e.message : String(e));
+    return { ...r, global: null };
+  }
+}
 
 /** Phases lues : les lignes saisies (« Phase k »), puis la finale (H, tous les appuis, eau saisie). */
 function lirePhases(s: Saisie, d: DonneesParoi): Phase[] {
@@ -301,7 +329,7 @@ export function calculDePhase(c: Calcul, p: Phase, finale: boolean): Calcul {
   const donnees = donneesDePhase(c.donnees, p);
   const indice = (nom: string): number => c.donnees.appuis.findIndex((a) => a.nom === nom);
   return {
-    saisie: c.saisie, donnees, phases: null,
+    saisie: c.saisie, donnees, phases: null, global: null,
     acier: {
       paroi: c.acier.paroi,
       butons: donnees.appuis.map((a) => c.acier.butons[indice(a.nom)] ?? null),
