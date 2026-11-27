@@ -134,6 +134,14 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
       ok: r.global.conforme,
     });
   }
+  for (const k of r.kranz) {
+    verifications.push({
+      nom: `Kranz · ${k.appui} · ${nomCombinaison(k.combinaison)}`,
+      clause: 'EAU R 10',
+      taux: k.taux,
+      ok: k.conforme,
+    });
+  }
   const nf = (v: number | null): string => (v === null ? 'auto' : nombreAffiche(v, 3));
   const norme = d.norme.generation === 2
     ? 'EN 1997-3:2025, EN 1990:2023'
@@ -189,6 +197,6 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
       calculs: [...(ph === null ? tableaux(calcul, r) : [...ph.calculs, ...tableaux(calcul, r).slice(-1)]), ...tableauAcier(acier), ...blocsResultat(r).map((b): ElementNote => ({ type: 'bloc', bloc: b }))],
     },
     verifications,
-    avertissements: [...(lu ? [avertissementAnnexeLu()].filter((a) => a !== '') : []), ...(r.generation === 2 ? [avertissement2eGeneration()] : []), ...r.alertes.map(phrase)],
+    avertissements: [...(lu ? [avertissementAnnexeLu()].filter((a) => a !== '') : []), ...(r.generation === 2 ? [avertissement2eGeneration()] : []), ...[...new Set([...r.alertes, ...(r.kranz ?? []).flatMap((k) => k.alertes)])].map(phrase)],
   } satisfies NoteDeCalcul;
 }

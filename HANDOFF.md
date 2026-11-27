@@ -161,3 +161,35 @@ précédent est dans l'historique git.
 **Statut des tests**
 - `npx vitest run` : 18 fichiers, 144 tests passent.
 - `npx tsc --noEmit -p .` : aucune erreur hors `src/formules.ts` (erreurs préexistantes).
+
+## Lot G6a : Kranz (stabilité du massif d'ancrage) dans l'application
+
+**Fichiers modifiés**
+- `app/src/form.ts` : `SaisieAppui` gagne `libre` et `scellement` (`''` dans `nouvelAppui`) ; `Calcul` gagne `kranz: (GeometrieKranz | null)[]`, rempli par appui via `lireKranz` ; `Resultat` gagne `kranz: ResultatKranz[]` ; `verifier` appelle `verifierKranz` (uniquement si au moins une géométrie, message en alerte et `[]` en cas de lever) ; `calculDePhase` pose `kranz: []`.
+- `app/src/vue.ts` : deux champs `libre` et `scellement` dans le volet des appuis ; `'kranz'` ajouté au type `Verification` ; cartes Kranz dans `verdictsHtml` (groupe « Stabilité du massif d'ancrage (Kranz) », `data-verification="kranz"`, clause « EAU R 10 », détail E_d, R_d = A_poss / γ_R;e, θ, z_F) ; alertes des entrées fusionnées avec celles du résultat, sans doublon.
+- `app/src/dessin.ts` : `kranzSvg(c, r)` exporté ('' sans Kranz ; entrée de taux maximal ; surface, paroi, fond, tirant, ligne profonde, écran fictif, étiquettes A_poss, E_d, θ).
+- `app/src/note.ts` : une vérification par entrée de `r.kranz` (nom « Kranz · appui · combinaison », clause « EAU R 10 ») ; aucune autre ajoutée.
+- `app/src/main.ts` : zone `[data-role="kranz"]`, `kranzSvg` affiché sous la coupe, vidé avec les résultats.
+- `app/index.html`, `app/en/index.html` : `<div data-role="kranz"></div>` sous la coupe, mêmes attributs dans les deux pages.
+- `app/src/style.css` : `.kranz-tirant` et `.kranz-ligne` en trait plein coloré, `.kranz-ecran` en tirets.
+- `HANDOFF.md` : ce compte rendu.
+
+**Décisions**
+- `calculDePhase` porte `kranz: []` dans toutes les phases : Kranz ne se vérifie que sur le cas final, c'est l'option la plus simple permise par le plan. `verificationsDe` est inchangé, donc les notes et cartes de phase ne parlent pas de Kranz.
+- `verdictsHtml` reçoit `kranz` optionnel (`r.kranz ?? []`) pour accepter les résultats de phase ; le groupe et les cartes Kranz ne sortent que si le tableau n'est pas vide.
+- `verifier` n'appelle `verifierKranz` que si au moins une géométrie est renseignée : sans tirant documenté, aucun message et aucun calcul inutile.
+- `kranzSvg` choisit l'entrée de plus grand taux (`Infinity` gagne naturellement), borne les échelles (`xMax`, `zMax` ≥ 1) et passe par les aides `aff`/`f` du fichier : aucun NaN.
+- Les alertes d'une entrée Kranz sont affichées à l'écran, fusionnées avec `r.alertes` puis dédoublonnées (`new Set`).
+- `relire` n'a pas été touché : les anciens fichiers reprennent `libre`/`scellement` = `''` par le modèle de `saisieParDefaut()`.
+
+**Points douteux**
+- **Libellé dupliqué** : le volet des appuis affiche deux champs « Longueur libre (m) » : l'ancien (`longueur`, longueur libre de l'appui pour la raideur EA) et le nouveau (`libre`, longueur libre du tirant pour Kranz). Le plan imposait ce libellé ; renommer l'ancien en « Longueur du tirant (m) » serait plus clair, mais c'est à trancher par le maître (hors périmètre tel qu'écrit).
+- Les alertes internes de `verifierKranz` (entrées `alertes`) ne sont **pas** reprises dans `avertissements` de la note (`noteDuCalcul` ne liste que `r.alertes`) : le plan ne demandait que les vérifications. À ajouter si la note doit porter ces avertissements.
+- Un buton dont les deux champs sont renseignés est ignoré silencieusement (`lireKranz` retourne `null`), conformément au plan.
+- `README.md` était déjà modifié avant la séance ; il n'a pas été touché. Les erreurs `tsc` de `src/formules.ts` (fichier non suivi) sont préexistantes et hors périmètre.
+
+**Statut des tests**
+- `npx vitest run tests/app/g6a-kranz.test.ts` : 7/7 passent.
+- `npx vitest run` : 20 fichiers, 159 tests passent.
+- `npx tsc --noEmit -p .` : aucune erreur hors `src/formules.ts`.
+- Aucun test, aucun fichier de `src/`, aucune configuration modifié ; rien commité.

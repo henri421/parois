@@ -21,6 +21,7 @@ import { donneesDePhase, phasesAutomatiques, verifierPhases, type Phase, type Re
 import { verifierParoi as calculParoi } from '../../src/parois';
 import { facteurGlobal, type FacteurGlobal } from '../../src/global';
 import { verifierFond } from '../../src/fond';
+import { verifierKranz, type GeometrieKranz, type ResultatKranz } from '../../src/kranz';
 import { T } from './textes';
 
 /** Nuances d'acier admises ; toute autre valeur retombe sur S235. */
@@ -35,6 +36,8 @@ export interface SaisieAppui {
   nom: string; type: string; z: string; inclinaison: string; entraxe: string;
   effort: string; EA: string; longueur: string; lierne: string;
   profilButon: string; profilLierne: string;
+  /** Longueur libre et longueur scellee du tirant (m), pour Kranz ; vides : pas de verification. */
+  libre: string; scellement: string;
 }
 
 export interface SaisieCharge {
@@ -68,8 +71,10 @@ export interface Calcul {
   phases: Phase[] | null;
   /** Seuil global lu (methode classique), null si desactivee. */
   global: number | null;
+  /** Geometrie de Kranz de chaque appui, dans l'ordre de `donnees.appuis` ; null : pas de verification. */
+  kranz: (GeometrieKranz | null)[];
 }
-export type Resultat = ResultatParoi & { global: FacteurGlobal | null };
+export type Resultat = ResultatParoi & { global: FacteurGlobal | null; kranz: ResultatKranz[] };
 export type Lecture = { ok: true; calcul: Calcul } | { ok: false; message: string };
 
 const FORMAT = 'parois/1';
@@ -79,7 +84,7 @@ const couche = (nom: string, h: string, gamma: string, gammaSat: string, phi: st
 
 export const nouvelAppui = (n: number): SaisieAppui =>
   ({ nom: `A${n}`, type: 'tirant', z: '1,2', inclinaison: '20', entraxe: '2,5', effort: '', EA: '', longueur: '', lierne: 'continue',
-    profilButon: '', profilLierne: '' });
+    profilButon: '', profilLierne: '', libre: '', scellement: '' });
 
 export const nouvelleCharge = (): SaisieCharge =>
   ({ type: 'repartie', nature: 'variable', q: '10', a: '1', b: '2', rigide: true, modele: '', H: '10', M: '10', z: '0', z1: '0', z2: '1', p1: '5', p2: '5' });
@@ -152,6 +157,29 @@ function lireAppui(a: SaisieAppui): Appui {
     effortImpose: option(a.effort, `${a.nom}${T(' : effort imposé', ': imposed force')}`),
     lierne: a.lierne === 'continue' || a.lierne === 'deux-appuis' ? a.lierne : null,
   };
+}
+
+/**
+ * Geometrie de Kranz d'un appui : les deux longueurs vont ensemble, strictement positives. Un buton
+ * ou deux champs vides : pas de verification (null).
+ */
+function lireKranz(a: SaisieAppui): GeometrieKranz | null {
+  if (a.type === 'buton') return null;
+  const libreVide = vide(a.libre);
+  const scellementVide = vide(a.scellement);
+  if (libreVide && scellementVide) return null;
+  const nom = `${a.nom}${T(' : ', ': ')}`;
+  if (libreVide || scellementVide) {
+    throw new Refus(T(
+      `${nom}les longueurs libre et scellée doivent être saisies ensemble, ou laissées toutes deux vides.`,
+      `${nom}the free and bond lengths must be entered together, or both left empty.`,
+    ));
+  }
+  const libre = nb(a.libre, `${nom}${T('longueur libre', 'free length')}`);
+  const scellement = nb(a.scellement, `${nom}${T('longueur scellée', 'bond length')}`);
+  if (!(libre > 0)) throw new Refus(T(`${nom}la longueur libre doit être strictement positive (m).`, `${nom}the free length must be strictly positive (m).`));
+  if (!(scellement > 0)) throw new Refus(T(`${nom}la longueur scellée doit être strictement positive (m).`, `${nom}the bond length must be strictly positive (m).`));
+  return { libre, scellement };
 }
 
 /** Modele d'une bande saisie : 'souple', 'rigide' ou 'coin'. */
@@ -276,7 +304,7 @@ export function lireSaisie(s: Saisie): Lecture {
       fouille: lireFouille(s),
       poidsParoi: lirePoids(s),
     };
-    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s) } };
+    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz) } };
   } catch (e) {
     if (e instanceof Refus) return { ok: false, message: e.message };
     throw e;
@@ -290,12 +318,20 @@ export function lireSaisie(s: Saisie): Lecture {
  */
 export function verifier(c: Calcul): Resultat {
   const r = verifierParoi(c.donnees);
-  if (c.global === null) return { ...r, global: null };
+  let kranz: ResultatKranz[] = [];
+  if (c.kranz.some((g) => g !== null)) {
+    try {
+      kranz = verifierKranz(c.donnees, r, c.kranz);
+    } catch (e) {
+      r.alertes.push(e instanceof Error ? e.message : String(e));
+    }
+  }
+  if (c.global === null) return { ...r, global: null, kranz };
   try {
-    return { ...r, global: facteurGlobal(c.donnees, c.global) };
+    return { ...r, global: facteurGlobal(c.donnees, c.global), kranz };
   } catch (e) {
     r.alertes.push(e instanceof Error ? e.message : String(e));
-    return { ...r, global: null };
+    return { ...r, global: null, kranz };
   }
 }
 
@@ -330,6 +366,8 @@ export function calculDePhase(c: Calcul, p: Phase, finale: boolean): Calcul {
   const indice = (nom: string): number => c.donnees.appuis.findIndex((a) => a.nom === nom);
   return {
     saisie: c.saisie, donnees, phases: null, global: null,
+    // Kranz ne se verifie que sur le cas final : aucune geometrie dans les phases intermediaires.
+    kranz: [],
     acier: {
       paroi: c.acier.paroi,
       butons: donnees.appuis.map((a) => c.acier.butons[indice(a.nom)] ?? null),

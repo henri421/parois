@@ -1,11 +1,11 @@
 /** Coupe de la paroi et diagrammes q, V, M, w sur une meme echelle verticale. PUR ; attributs en ligne : le SVG tient seul. */
 
 import { echapper, nombreAffiche } from 'aedificium-ui';
-import { calculDePhase, type Calcul } from './form';
+import { calculDePhase, type Calcul, type Resultat } from './form';
 import type { ResultatPhases } from '../../src/phases';
 import type { ResultatParoi } from '../../src/parois';
 import { T } from './textes';
-import { nature } from './vue';
+import { aff, nature } from './vue';
 
 export interface OptionsDessin {
   q: boolean; V: boolean; M: boolean; w: boolean; cotes: boolean;
@@ -182,6 +182,48 @@ export function dessinPhasage(c: Calcul, rp: ResultatPhases, vue: 'enveloppe' | 
   const corps = coupe(c, y, o.cotes) + fonds + colonnes.map((s, i) =>
     `<g transform="translate(${f(DROITE + 15 + COLONNE * (i + 0.5))} 0)">${s}</g>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${largeur} ${HAUT + TRACE + 26}" role="img" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" aria-label="${T('Coupe de la paroi et enveloppes des phases', 'Wall section and envelopes of the phases')}">${corps}</svg>`;
+}
+
+/**
+ * Bloc de Kranz a l'echelle (x horizontal depuis la paroi vers le terrain, z vers le bas) : surface,
+ * paroi, fond de fouille, tirant, ligne profonde et ecran fictif. Dessine l'entree de plus fort taux ;
+ * '' sans geometrie.
+ */
+export function kranzSvg(c: Calcul, r: Resultat): string {
+  const entrees = r.kranz ?? [];
+  if (entrees.length === 0) return '';
+  let k = entrees[0];
+  for (const e of entrees) if (e.taux > k.taux) k = e;
+  const appui = c.donnees.appuis.find((a) => a.nom === k.appui);
+  if (appui === undefined) return '';
+  const d = c.donnees;
+  const B = k.B;
+  const xMax = Math.max(B.x, 1);
+  const zMax = Math.max(d.L, d.H, k.zF, B.z, 1);
+  const echelle = Math.min(TRACE / zMax, 380 / xMax);
+  const MARGE = 44;
+  const px = (x: number): number => MARGE + x * echelle;
+  const py = (z: number): number => HAUT + z * echelle;
+  const largeur = px(xMax) + 42;
+  const hauteur = py(zMax) + 36;
+  let s = '';
+  // Surface, paroi de 0 a L, fond de fouille H.
+  s += ligne(px(0) - 14, py(0), px(xMax) + 18, py(0), '#1a1a1a', 1.5);
+  s += `<rect x="${f(px(0) - 4)}" y="${f(py(0))}" width="8" height="${f(py(d.L) - py(0))}" fill="#e7eaee" stroke="#1a1a1a" stroke-width="1.4"/>`;
+  s += ligne(px(0), py(d.H), px(xMax) + 18, py(d.H), '#1a1a1a', 1.5);
+  // Tirant de la tete au milieu du scellement B, ligne profonde F -> B, ecran fictif B -> surface.
+  s += ligne(px(0), py(appui.z), px(B.x), py(B.z), '#2f5d8a', 2, ' class="kranz-tirant"');
+  s += ligne(px(0), py(k.zF), px(B.x), py(B.z), '#a8442a', 2, ' class="kranz-ligne"');
+  s += ligne(px(B.x), py(B.z), px(B.x), py(0), '#6a6862', 1.4, ' class="kranz-ecran" stroke-dasharray="6 3"');
+  s += `<circle cx="${f(px(B.x))}" cy="${f(py(B.z))}" r="3.5" fill="#1a1a1a"/>`;
+  // Etiquettes.
+  s += texte(px(0) + 6, py(appui.z) - 6, `E_d = ${aff(k.Ed, 1)} kN/m`, '#2f5d8a', 10.5);
+  s += texte(px(B.x / 2), py((appui.z + B.z) / 2) - 6, `A_poss = ${aff(k.Aposs, 1)} kN/m`, '#2f5d8a', 10.5, 'middle');
+  s += texte(px(B.x / 2) + 4, py((k.zF + B.z) / 2) + 14, `θ = ${aff(k.theta, 1)}°`, '#a8442a', 10.5, 'middle');
+  s += texte(px(B.x) + 6, py(0) + 14, 'B', '#1a1a1a', 10.5);
+  s += texte(px(6), py(0) - 5, `${T('surface', 'surface')}`, '#1a1a1a', 10.5);
+  s += texte(px(6), py(d.H) - 4, `H = ${aff(d.H, 2)} m`, '#1a1a1a', 10.5);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(largeur)} ${f(hauteur)}" role="img" font-family="system-ui, 'Segoe UI', Roboto, sans-serif" aria-label="${T('Stabilité du massif d’ancrage (Kranz)', 'Anchor block stability (Kranz)')}">${s}</svg>`;
 }
 
 export function coupeEtDiagrammes(c: Calcul, r: ResultatParoi, o: OptionsDessin): string {

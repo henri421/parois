@@ -87,3 +87,8 @@ table.phases tr.finale td { color: var(--texte-faible); background: var(--surfac
 tr.enveloppe td { font-weight: 600; border-top: 2px solid var(--bordure); }
 .vues-phases { display: inline-flex; flex-wrap: wrap; gap: .25rem; }
 .vues-phases[hidden] { display: none; }
+
+/* Kranz (stabilite du massif d'ancrage) */
+.kranz-tirant { stroke: #2f5d8a; stroke-width: 2; fill: none; }
+.kranz-ligne { stroke: #a8442a; stroke-width: 2; fill: none; }
+.kranz-ecran { stroke: #6a6862; stroke-width: 1.4; fill: none; stroke-dasharray: 6 3; }

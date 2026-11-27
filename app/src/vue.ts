@@ -6,6 +6,7 @@ import { verifierFond, type ResultatFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
 import type { ResultatParoi } from '../../src/parois';
 import type { FacteurGlobal } from '../../src/global';
+import type { ResultatKranz } from '../../src/kranz';
 import { calculDePhase, modeleBande, type Calcul, type Resultat, type Saisie } from './form';
 import { phrase, T } from './textes';
 
@@ -104,7 +105,9 @@ export const appuisHtml = (s: Saisie): string => (s.appuis.length === 0
     champ(T('Entraxe (m)', 'Spacing (m)'), 'appuis', i, 'entraxe', a.entraxe) +
     champ(T('Effort imposé (kN)', 'Imposed force (kN)'), 'appuis', i, 'effort', a.effort, T('aucun', 'none')) +
     champ(T('EA de l’appui (kN)', 'EA of the support (kN)'), 'appuis', i, 'EA', a.EA, T('rigide', 'rigid')) +
-    champ(T('Longueur libre (m)', 'Free length (m)'), 'appuis', i, 'longueur', a.longueur, T('rigide', 'rigid')) +
+    champ(T('Longueur pour la raideur EA (m)', 'Length for EA stiffness (m)'), 'appuis', i, 'longueur', a.longueur, T('rigide', 'rigid')) +
+    champ(T('Longueur libre (m)', 'Free length (m)'), 'appuis', i, 'libre', a.libre, T('vide : pas de Kranz', 'empty: no Kranz check')) +
+    champ(T('Longueur scellée (m)', 'Bond length (m)'), 'appuis', i, 'scellement', a.scellement, T('vide : pas de Kranz', 'empty: no Kranz check')) +
     choix(T('Lierne', 'Waler'), 'appuis', i, 'lierne', a.lierne, [
       ['continue', T('Continue : T·a²/10', 'Continuous: T·a²/10')],
       ['deux-appuis', T('Sur deux appuis : T·a²/8', 'Simply supported: T·a²/8')],
@@ -172,7 +175,7 @@ export function phasesHtml(s: Saisie): string {
 // Verdicts
 // -------------------------------------------------------------------------------------------------
 
-type Verification = 'rotation' | 'acier' | 'hyd' | 'fond' | 'vertical' | 'global';
+type Verification = 'rotation' | 'acier' | 'hyd' | 'fond' | 'vertical' | 'global' | 'kranz';
 
 function carteTaux(titre: string, clause: string, taux: number, corps: string, gouvernant: boolean, verification: Verification = 'rotation'): string {
   const classe = Number.isFinite(taux) && taux <= 1 ? 'ok' : 'refus';
@@ -206,8 +209,9 @@ const corpsAcier = (e: ElementAcier): string => {
   return erreur === '' ? nombres : `${nombres} ${erreur}`;
 };
 
-export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlobal | null }): string {
+export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlobal | null; kranz?: ResultatKranz[] }): string {
   const cl = clauses(r.generation);
+  const kranz = r.kranz ?? [];
   let h = `<div class="groupe">${T('Résistance du terrain', 'Ground resistance')}</div>`;
   for (const x of r.combinaisons) {
     h += carteTaux(`Rotation · ${nomCombinaison(x.nom)}`, cl.rotation, x.mobilisation, texteFiche(c, x), x.nom === r.gouvernant.combinaison);
@@ -227,6 +231,13 @@ export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlo
       `${sym('R_h')} = ${Rh} kN/m; axial force ${T_} kN per support at ${e} m spacing.`) + impose + lierne;
     h += constat(`${T('Appui', 'Support')} ${a.nom}`, cl.appui, T(corps, corps.replace(' :', ':')));
   });
+  if (kranz.length > 0) {
+    h += `<div class="groupe">${T('Stabilité du massif d’ancrage (Kranz)', 'Anchor block stability (Kranz)')}</div>`;
+    for (const k of kranz) {
+      const corps = `${sym('E_d')} = ${aff(k.Ed, 1)} kN/m${T(' ; ', '; ')}${sym('R_d')} = ${sym('A_poss')} / ${sym('γ_R;e')} = ${aff(k.Aposs, 1)} / ${aff(k.gRe, 2)} = ${aff(k.Rd, 1)} kN/m${T(' ; ', '; ')}${sym('θ')} = ${aff(k.theta, 1)}°${T(' ; ', '; ')}${sym('z_F')} = ${aff(k.zF, 2)} m.`;
+      h += carteTaux(`Kranz · ${k.appui} · ${nomCombinaison(k.combinaison)}`, 'EAU R 10', k.taux, corps, false, 'kranz');
+    }
+  }
   const elementsAcier = verifierAcier(c.donnees, r, c.acier);
   if (elementsAcier.length > 0) {
     h += `<div class="groupe">${T('Acier, EN 1993-1-1', 'Steel, EN 1993-1-1')}</div>`;
@@ -265,8 +276,9 @@ export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlo
       `i = ${aff(r.gradient, 3)}. Le renard hydraulique et le soulèvement du fond restent à vérifier par ailleurs.`,
       `i = ${aff(r.gradient, 3)}. Piping and base heave remain to be checked separately.`));
   }
-  if (r.alertes.length > 0) {
-    h += `<div class="alertes"><h3>${T('Alertes', 'Warnings')}</h3><ul>${r.alertes.map((a) => `<li>${txt(a)}</li>`).join('')}</ul></div>`;
+  const alertes = [...new Set([...r.alertes, ...kranz.flatMap((k) => k.alertes)])];
+  if (alertes.length > 0) {
+    h += `<div class="alertes"><h3>${T('Alertes', 'Warnings')}</h3><ul>${alertes.map((a) => `<li>${txt(a)}</li>`).join('')}</ul></div>`;
   }
   if (r.global != null) {
     const g = r.global;

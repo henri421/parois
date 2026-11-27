@@ -1,7 +1,7 @@
 /** Cablage de l'interface des parois. Ne calcule rien : tient la saisie, appelle le noyau par `form`. */
 
 import { avertissement2eGeneration, avertissementAnnexeLu, blocsEnTexte, definirLangue, langueDuDocument, noteDeCalculHtml, telechargerNotePdf, notationHtml, ouvrirOuTelecharger, resultatsEnCsv, svgAutonome, telecharger } from 'aedificium-ui';
-import { coupeEtDiagrammes, dessinPhasage, type OptionsDessin } from './dessin';
+import { coupeEtDiagrammes, dessinPhasage, kranzSvg, type OptionsDessin } from './dessin';
 import { deltaPassifPropose, lireSaisie, longueurProposee, nouvelAppui, nouvelleCharge, phasesGenerees, relire, saisieParDefaut, serialiser, verifier, verifierPhasage, type Calcul, type Resultat, type Saisie } from './form';
 import type { ResultatPhases } from '../../src/phases';
 import { noteDuCalcul } from './note';
@@ -29,6 +29,7 @@ const zones = {
   phases: exige<HTMLElement>('[data-role="phases"]'),
   vuesPhases: exige<HTMLElement>('[data-role="vues-phases"]'),
   coupe: exige<HTMLElement>('[data-role="coupe"]'),
+  kranz: exige<HTMLElement>('[data-role="kranz"]'),
   verdicts: exige<HTMLElement>('[data-role="verdicts"]'),
   volets: exige<HTMLElement>('[data-role="volets"]'),
 };
@@ -120,6 +121,7 @@ function rendreVuesPhases(rp: ResultatPhases | null): void {
 
 function renduDessin(): void {
   zones.coupe.innerHTML = dernier === null ? '' : dessinCourant(dernier);
+  zones.kranz.innerHTML = dernier === null ? '' : kranzSvg(dernier.calcul, dernier.resultat);
 }
 
 function remplirCombinaisons(r: Resultat): void {
