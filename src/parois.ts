@@ -7,7 +7,12 @@
  */
 
 import {
+  angleGlissementActif,
   combinaisons1g,
+  kAnnexe,
+  kNonDraine,
+  pressionBandeCoin,
+  pressionBandeElastique,
   profil1g,
   profil2g,
   profilAnb2022,
@@ -182,63 +187,37 @@ export interface ResultatParoi {
 
 const rad = (d: number): number => (d * Math.PI) / 180;
 
-/** Kq de D.1 a D.6, alpha = beta = lambda = 0 ; delta > 0 en actif, < 0 en passif. Angles en radians. */
+/**
+ * Kq de D.1 a D.6, alpha = beta = lambda = 0 ; delta > 0 en actif, < 0 en passif. Angles en radians.
+ * Moteur commun de sol-ec7 (lot G5).
+ */
 export function coefficientKq(phi: number, delta: number, actif: boolean): number {
-  const w = Math.asin(Math.sin(delta) / Math.sin(phi));
-  if (actif) {
-    const psi = (w - delta) / 2;
-    return ((Math.cos(delta) - Math.sin(phi) * Math.cos(w)) / (1 + Math.sin(phi))) * Math.exp(-2 * psi * Math.tan(phi));
+  // Derniere valeur gardee par sens : la recherche de fiche rappelle sans cesse les memes angles.
+  const m = actif ? memoActif : memoPassif;
+  if (m.phi !== phi || m.delta !== delta) {
+    m.phi = phi;
+    m.delta = delta;
+    m.K = actif ? kAnnexe(phi, delta, 'actif') : kAnnexe(phi, -delta, 'passif');
   }
-  const psi = -(w + delta) / 2;
-  return ((Math.cos(delta) + Math.sin(phi) * Math.cos(w)) / (1 - Math.sin(phi))) * Math.exp(2 * psi * Math.tan(phi));
+  return m.K;
 }
+const memoActif = { phi: NaN, delta: NaN, K: NaN };
+const memoPassif = { phi: NaN, delta: NaN, K: NaN };
 
-/** D.9 : K_ac,u = K_pc,u, x = a/c. */
+/** D.9 : K_ac,u = K_pc,u, x = a/c (sol-ec7). */
 export function coefficientNonDraine(x: number): number {
-  return 1 + Math.asin(x) + Math.cos(Math.asin(x));
+  return kNonDraine(x);
 }
 
 /**
- * Pression d'une charge en bande sur la paroi, en elasticite : formule de Boussinesq
- * pour un demi-espace (facteur 1, paroi souple) ou doublee selon Terzaghi (facteur 2, paroi rigide).
+ * Pression d'une charge en bande sur la paroi, en elasticite : Boussinesq (paroi souple) ou doublee
+ * (paroi rigide), sol-ec7.
  */
 export function pressionBande(q: number, a: number, b: number, z: number, rigide: boolean): number {
-  if (z <= 0) return 0;
-  const t1 = Math.atan(a / z);
-  const t2 = Math.atan((a + b) / z);
-  const beta = t2 - t1;
-  return ((rigide ? 2 : 1) * q * (beta - Math.sin(beta) * Math.cos(t1 + t2))) / Math.PI;
+  return pressionBandeElastique(q, a, b, z, rigide);
 }
 
-/**
- * Angle sur l'horizontale du plan de glissement actif de Coulomb (paroi verticale, terre-plein
- * horizontal) : maximum de cot(t).sin(t - phi)/cos(t - phi - delta). Angles en radians.
- */
-export function angleGlissementActif(phi: number, delta: number): number {
-  if (phi <= 0) return Math.PI / 4;
-  const f = (t: number): number => Math.sin(t - phi) / Math.tan(t) / Math.cos(t - phi - delta);
-  let a = phi + 1e-9;
-  let b = Math.PI / 2 - 1e-9;
-  const r = (Math.sqrt(5) - 1) / 2;
-  for (let k = 0; k < 100; k += 1) {
-    const x1 = b - r * (b - a);
-    const x2 = a + r * (b - a);
-    if (f(x1) < f(x2)) a = x1;
-    else b = x2;
-  }
-  return (a + b) / 2;
-}
-
-/**
- * Charge en bande par coin de poussee : resultante Kah.q.b repartie uniformement entre les plans
- * issus des bords de la bande, a.tan(phi) et (a + b).tan(theta). Angles en radians.
- */
-export function pressionBandeCoin(q: number, a: number, b: number, z: number, Kah: number, phi: number, theta: number): number {
-  const z1 = a * Math.tan(Math.max(phi, 0));
-  const z2 = (a + b) * Math.tan(theta);
-  if (z < z1 || z >= z2 || z2 <= z1) return 0;
-  return (Kah * q * b) / (z2 - z1);
-}
+export { angleGlissementActif, pressionBandeCoin };
 
 // -------------------------------------------------------------------------------------------------
 // Jeux de coefficients
