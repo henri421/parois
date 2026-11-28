@@ -21,13 +21,13 @@ Page publiée : <https://henri421.github.io/parois/>.
 - **Fond de fouille** : soulèvement hydraulique, soulèvement du fond en argile ; **équilibre vertical** de la paroi.
 - **Résistance de l’acier** : profilés de berlinoise, butons et liernes (EN 1993-1-1, 6.2 et 6.3).
 - **Massif d'ancrage (Kranz)** : force d'ancrage possible par tirant et par combinaison, avec le bloc dessiné à l'échelle.
+- **Stabilité générale du site** en option : Bishop, cercles passant sous le pied, tirants comptés selon leur scellement.
 - **Méthode classique** en option : coefficient global sur tan φ′, c′ et c_u (1,6 par défaut).
 - **Sorties** : note de calcul HTML et PDF, coupe (SVG), résultats (CSV), saisie enregistrée (JSON).
 
 ## Hors périmètre de cette version
 
-Interaction sol-structure par ressorts (modèle de réaction), stabilité générale du site (cercles de glissement passant
-sous la paroi), résistance des palplanches et de la paroi moulée, résistance structurale et arrachement des tirants, Kranz à plusieurs lits combinés, répartitions EAB et EAU
+Interaction sol-structure par ressorts (modèle de réaction), Kranz et stabilité générale dans les phases intermédiaires, résistance des palplanches et de la paroi moulée, résistance structurale et arrachement des tirants, Kranz à plusieurs lits combinés, répartitions EAB et EAU
 normatives.
 
 ## Développement

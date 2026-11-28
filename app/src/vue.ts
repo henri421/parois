@@ -7,6 +7,7 @@ import type { ResultatPhases } from '../../src/phases';
 import type { ResultatParoi } from '../../src/parois';
 import type { FacteurGlobal } from '../../src/global';
 import type { ResultatKranz } from '../../src/kranz';
+import type { ResultatStabiliteParoi } from '../../src/stabilite';
 import { calculDePhase, modeleBande, type Calcul, type Resultat, type Saisie } from './form';
 import { phrase, T } from './textes';
 
@@ -175,7 +176,7 @@ export function phasesHtml(s: Saisie): string {
 // Verdicts
 // -------------------------------------------------------------------------------------------------
 
-type Verification = 'rotation' | 'acier' | 'hyd' | 'fond' | 'vertical' | 'global' | 'kranz';
+type Verification = 'rotation' | 'acier' | 'hyd' | 'fond' | 'vertical' | 'global' | 'kranz' | 'stabilite';
 
 function carteTaux(titre: string, clause: string, taux: number, corps: string, gouvernant: boolean, verification: Verification = 'rotation'): string {
   const classe = Number.isFinite(taux) && taux <= 1 ? 'ok' : 'refus';
@@ -209,9 +210,10 @@ const corpsAcier = (e: ElementAcier): string => {
   return erreur === '' ? nombres : `${nombres} ${erreur}`;
 };
 
-export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlobal | null; kranz?: ResultatKranz[] }): string {
+export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlobal | null; kranz?: ResultatKranz[]; stabilite?: ResultatStabiliteParoi[] | null }): string {
   const cl = clauses(r.generation);
   const kranz = r.kranz ?? [];
+  const stabilite = r.stabilite ?? [];
   let h = `<div class="groupe">${T('Résistance du terrain', 'Ground resistance')}</div>`;
   for (const x of r.combinaisons) {
     h += carteTaux(`Rotation · ${nomCombinaison(x.nom)}`, cl.rotation, x.mobilisation, texteFiche(c, x), x.nom === r.gouvernant.combinaison);
@@ -236,6 +238,15 @@ export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlo
     for (const k of kranz) {
       const corps = `${sym('E_d')} = ${aff(k.Ed, 1)} kN/m${T(' ; ', '; ')}${sym('R_d')} = ${sym('A_poss')} / ${sym('γ_R;e')} = ${aff(k.Aposs, 1)} / ${aff(k.gRe, 2)} = ${aff(k.Rd, 1)} kN/m${T(' ; ', '; ')}${sym('θ')} = ${aff(k.theta, 1)}°${T(' ; ', '; ')}${sym('z_F')} = ${aff(k.zF, 2)} m.`;
       h += carteTaux(`Kranz · ${k.appui} · ${nomCombinaison(k.combinaison)}`, 'EAU R 10', k.taux, corps, false, 'kranz');
+    }
+  }
+  if (stabilite.length > 0) {
+    h += `<div class="groupe">${T('Stabilité générale du site', 'Overall stability')}</div>`;
+    for (const e of stabilite) {
+      const tirants = e.tirants.length === 0 ? T('aucun', 'none')
+        : e.tirants.map((t) => `${sym('T')} = ${aff(t.T, 1)} kN/m${T(' à ', ' at ')}${sym('y')} = ${aff(t.y, 2)} m`).join(' ; ');
+      const corps = `${sym('F')} = ${aff(e.F, 2)}${T(' ; ', '; ')}${T('cercle', 'circle')} (${sym('x_c')} = ${aff(e.cercle.xc, 2)} m, ${sym('y_c')} = ${aff(e.cercle.yc, 2)} m, ${sym('R')} = ${aff(e.cercle.R, 2)} m)${T(' ; tirants comptés : ', '; anchors counted: ')}${tirants}.`;
+      h += carteTaux(`Stabilité générale · ${nomCombinaison(e.nom)}`, T('Bishop, cercle sous le pied', 'Bishop, circle below the toe'), e.taux, corps, false, 'stabilite');
     }
   }
   const elementsAcier = verifierAcier(c.donnees, r, c.acier);
@@ -276,7 +287,7 @@ export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlo
       `i = ${aff(r.gradient, 3)}. Le renard hydraulique et le soulèvement du fond restent à vérifier par ailleurs.`,
       `i = ${aff(r.gradient, 3)}. Piping and base heave remain to be checked separately.`));
   }
-  const alertes = [...new Set([...r.alertes, ...kranz.flatMap((k) => k.alertes)])];
+  const alertes = [...new Set([...r.alertes, ...kranz.flatMap((k) => k.alertes), ...stabilite.flatMap((e) => e.avertissements)])];
   if (alertes.length > 0) {
     h += `<div class="alertes"><h3>${T('Alertes', 'Warnings')}</h3><ul>${alertes.map((a) => `<li>${txt(a)}</li>`).join('')}</ul></div>`;
   }

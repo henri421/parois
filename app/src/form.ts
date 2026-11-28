@@ -22,6 +22,7 @@ import { verifierParoi as calculParoi } from '../../src/parois';
 import { facteurGlobal, type FacteurGlobal } from '../../src/global';
 import { verifierFond } from '../../src/fond';
 import { verifierKranz, type GeometrieKranz, type ResultatKranz } from '../../src/kranz';
+import { verifierStabiliteParoi, type ResultatStabiliteParoi } from '../../src/stabilite';
 import { T } from './textes';
 
 /** Nuances d'acier admises ; toute autre valeur retombe sur S235. */
@@ -63,6 +64,8 @@ export interface Saisie {
   phasage: boolean; surexcavation: string; phases: SaisiePhase[];
   /** Methode classique (lot G4) : absents des fichiers anciens, ils y prennent leurs valeurs par defaut. */
   methodeClassique: boolean; FminSol: string;
+  /** Stabilite generale du site (lot G6b) : absente des fichiers anciens, false par defaut. */
+  stabilite: boolean;
 }
 
 export interface Calcul {
@@ -73,8 +76,10 @@ export interface Calcul {
   global: number | null;
   /** Geometrie de Kranz de chaque appui, dans l'ordre de `donnees.appuis` ; null : pas de verification. */
   kranz: (GeometrieKranz | null)[];
+  /** Stabilite generale du site demandee (lot G6b). */
+  stabilite: boolean;
 }
-export type Resultat = ResultatParoi & { global: FacteurGlobal | null; kranz: ResultatKranz[] };
+export type Resultat = ResultatParoi & { global: FacteurGlobal | null; kranz: ResultatKranz[]; stabilite: ResultatStabiliteParoi[] | null };
 export type Lecture = { ok: true; calcul: Calcul } | { ok: false; message: string };
 
 const FORMAT = 'parois/1';
@@ -108,6 +113,7 @@ export function saisieParDefaut(): Saisie {
     largeurFouille: '', longueurFouille: '', poidsParoi: '',
     phasage: false, surexcavation: '0,5', phases: [],
     methodeClassique: false, FminSol: '1,6',
+    stabilite: false,
   };
 }
 
@@ -304,7 +310,7 @@ export function lireSaisie(s: Saisie): Lecture {
       fouille: lireFouille(s),
       poidsParoi: lirePoids(s),
     };
-    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz) } };
+    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true } };
   } catch (e) {
     if (e instanceof Refus) return { ok: false, message: e.message };
     throw e;
@@ -313,8 +319,9 @@ export function lireSaisie(s: Saisie): Lecture {
 
 /**
  * Calcul du cas final : le resultat de la paroi, augmente du coefficient global quand la methode
- * classique est active. Butee insuffisante : le coefficient n'est pas calculable, son message passe
- * en alerte et le resultat sort sans coefficient.
+ * classique est active et de la stabilite generale quand elle est demandee. Butee insuffisante : le
+ * coefficient n'est pas calculable, son message passe en alerte et le resultat sort sans coefficient.
+ * Stabilite generale impossible (aucun cercle valide) : meme traitement, liste vide.
  */
 export function verifier(c: Calcul): Resultat {
   const r = verifierParoi(c.donnees);
@@ -326,12 +333,21 @@ export function verifier(c: Calcul): Resultat {
       r.alertes.push(e instanceof Error ? e.message : String(e));
     }
   }
-  if (c.global === null) return { ...r, global: null, kranz };
+  let stabilite: ResultatStabiliteParoi[] | null = null;
+  if (c.stabilite) {
+    try {
+      stabilite = verifierStabiliteParoi(c.donnees, r, c.kranz);
+    } catch (e) {
+      r.alertes.push(e instanceof Error ? e.message : String(e));
+      stabilite = [];
+    }
+  }
+  if (c.global === null) return { ...r, global: null, kranz, stabilite };
   try {
-    return { ...r, global: facteurGlobal(c.donnees, c.global), kranz };
+    return { ...r, global: facteurGlobal(c.donnees, c.global), kranz, stabilite };
   } catch (e) {
     r.alertes.push(e instanceof Error ? e.message : String(e));
-    return { ...r, global: null, kranz };
+    return { ...r, global: null, kranz, stabilite };
   }
 }
 
@@ -366,8 +382,10 @@ export function calculDePhase(c: Calcul, p: Phase, finale: boolean): Calcul {
   const indice = (nom: string): number => c.donnees.appuis.findIndex((a) => a.nom === nom);
   return {
     saisie: c.saisie, donnees, phases: null, global: null,
-    // Kranz ne se verifie que sur le cas final : aucune geometrie dans les phases intermediaires.
+    // Kranz et stabilite generale ne se verifient que sur le cas final : rien dans les phases
+    // intermediaires.
     kranz: [],
+    stabilite: false,
     acier: {
       paroi: c.acier.paroi,
       butons: donnees.appuis.map((a) => c.acier.butons[indice(a.nom)] ?? null),

@@ -96,6 +96,8 @@
             <label class="case"><input type="checkbox" data-champ="methodeClassique" /> Calculer le coefficient global</label>
             <label class="ligne"><span>F requis</span><input type="text" inputmode="decimal" data-champ="FminSol" /></label>
             <span class="source">Hors Eurocode. Valeur usuelle 1,6 sur tan φ′. Calcul plus lent (une vingtaine de calculs de la paroi).</span>
+            <label class="case"><input type="checkbox" data-champ="stabilite" /> Vérifier la stabilité générale (cercles sous le pied)</label>
+            <span class="source">Tirants comptés s’ils ont leurs longueurs libre et scellée ; butons non comptés.</span>
           </fieldset>
 
           <fieldset>
@@ -149,6 +151,7 @@
         <div class="dessin">
           <div data-role="coupe"></div>
           <div data-role="kranz"></div>
+          <div data-role="stabilite"></div>
           <div class="legende">q, V, M de la combinaison choisie ; w caractéristique, positif vers la fouille.</div>
         </div>
         <div data-role="volets"></div>

@@ -142,6 +142,14 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
       ok: k.conforme,
     });
   }
+  for (const s of r.stabilite ?? []) {
+    verifications.push({
+      nom: `Stabilité générale · ${nomCombinaison(s.nom)}`,
+      clause: T('Bishop, cercle sous le pied', 'Bishop, circle below the toe'),
+      taux: s.taux,
+      ok: s.conforme,
+    });
+  }
   const nf = (v: number | null): string => (v === null ? 'auto' : nombreAffiche(v, 3));
   const norme = d.norme.generation === 2
     ? 'EN 1997-3:2025, EN 1990:2023'
@@ -197,6 +205,6 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
       calculs: [...(ph === null ? tableaux(calcul, r) : [...ph.calculs, ...tableaux(calcul, r).slice(-1)]), ...tableauAcier(acier), ...blocsResultat(r).map((b): ElementNote => ({ type: 'bloc', bloc: b }))],
     },
     verifications,
-    avertissements: [...(lu ? [avertissementAnnexeLu()].filter((a) => a !== '') : []), ...(r.generation === 2 ? [avertissement2eGeneration()] : []), ...[...new Set([...r.alertes, ...(r.kranz ?? []).flatMap((k) => k.alertes)])].map(phrase)],
+    avertissements: [...(lu ? [avertissementAnnexeLu()].filter((a) => a !== '') : []), ...(r.generation === 2 ? [avertissement2eGeneration()] : []), ...[...new Set([...r.alertes, ...(r.kranz ?? []).flatMap((k) => k.alertes), ...(r.stabilite ?? []).flatMap((s) => s.avertissements)])].map(phrase)],
   } satisfies NoteDeCalcul;
 }

@@ -96,6 +96,8 @@
             <label class="case"><input type="checkbox" data-champ="methodeClassique" /> Compute the global factor</label>
             <label class="ligne"><span>Required F</span><input type="text" inputmode="decimal" data-champ="FminSol" /></label>
             <span class="source">Outside Eurocode. Usual value 1.6 on tan φ′. Slower calculation (about twenty wall calculations).</span>
+            <label class="case"><input type="checkbox" data-champ="stabilite" /> Check overall stability (circles below the toe)</label>
+            <span class="source">Anchors counted when their free and bond lengths are given; struts not counted.</span>
           </fieldset>
 
           <fieldset>
@@ -149,6 +151,7 @@
         <div class="dessin">
           <div data-role="coupe"></div>
           <div data-role="kranz"></div>
+          <div data-role="stabilite"></div>
           <div class="legende">q, V, M of the selected combination; characteristic w, positive towards the excavation.</div>
         </div>
         <div data-role="volets"></div>

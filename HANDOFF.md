@@ -193,3 +193,37 @@ précédent est dans l'historique git.
 - `npx vitest run` : 20 fichiers, 159 tests passent.
 - `npx tsc --noEmit -p .` : aucune erreur hors `src/formules.ts`.
 - Aucun test, aucun fichier de `src/`, aucune configuration modifié ; rien commité.
+
+## Lot G6b : stabilité générale du site (Bishop sous le pied) dans l'application
+
+**Fichiers modifiés**
+- `app/src/form.ts` : `Saisie` gagne `stabilite: boolean` (`false` dans `saisieParDefaut`, donc faux pour un fichier ancien via `fusion`) ; `Calcul` gagne `stabilite: boolean` (`s.stabilite === true` dans `lireSaisie`) ; `Resultat` devient `ResultatParoi & { global: FacteurGlobal | null; kranz: ResultatKranz[]; stabilite: ResultatStabiliteParoi[] | null }` ; `verifier` appelle `verifierStabiliteParoi(c.donnees, r, c.kranz)` après Kranz et avant le coefficient global (lever du noyau : message en alerte, `stabilite: []`) ; `calculDePhase` pose `stabilite: false`.
+- `app/src/vue.ts` : `'stabilite'` ajouté au type `Verification` ; `verdictsHtml` accepte `stabilite?: ResultatStabiliteParoi[] | null` (`r.stabilite ?? []`), affiche le groupe « Stabilité générale du site » / « Overall stability » et une carte par entrée (`data-verification="stabilite"`, titre avec la combinaison, clause « Bishop, cercle sous le pied », détail F, cercle x_c/y_c/R et tirants comptés) ; alertes des entrées fusionnées avec celles du résultat, sans doublon.
+- `app/index.html`, `app/en/index.html` : case `data-champ="stabilite"` dans le fieldset de la méthode classique, avec les libellés et l'aide du plan ; `<div data-role="stabilite"></div>` sous la zone Kranz.
+- `app/src/dessin.ts` : `stabiliteSvg(c, r)` exporté ('' si `r.stabilite` absent ou vide) ; entrée de taux maximal ; surface, fond de fouille, paroi (`class="paroi"`), tirants comptés, arc du cercle limité au terrain par `clipPath` (`class="cercle-glissement"`), centre et étiquette `F = … (combinaison)` ; cadre sur le cercle, la paroi et les bouts de tirants, avec marge.
+- `app/src/main.ts` : `stabiliteSvg` importé, zone `[data-role="stabilite"]` exigée, remplie dans `renduDessin` et vidée avec les résultats (`dernier === null`).
+- `app/src/style.css` : `.cercle-glissement` (tirets gris foncé), `.paroi` (trait épais).
+- `app/src/note.ts` : une vérification par entrée (`Stabilité générale · combinaison`, clause « Bishop, cercle sous le pied », `taux` et `ok` de l'entrée) ; avertissements des entrées ajoutés à ceux de la note, dédoublonnés.
+- `HANDOFF.md` : ce compte rendu.
+
+**Décisions**
+- La case est placée à la fin du fieldset « Méthode classique » (le plan l'autorisait là ou juste avant) mais reste indépendante de `methodeClassique` : `lireSaisie` lit `s.stabilite` même quand le coefficient global est désactivé.
+- `verifier` calcule la stabilité sur le cas final, après Kranz (dont elle réutilise les géométries `c.kranz`) et avant `facteurGlobal` ; un refus du noyau devient une alerte et une liste vide, comme pour Kranz et le coefficient global.
+- `verdictsHtml` reçoit `stabilite` optionnel, donc les résultats de phase (qui portent `stabilite: false` et n'ont pas d'entrées) n'affichent ni groupe ni carte.
+- `stabiliteSvg` ne dessine que les tirants effectivement comptés par le noyau : il recalcule la cote du milieu du scellement (`y = -(z + (libre + scellement/2)·sin θ)`) et ne garde un appui que si cette cote figure dans `e.tirants`. Le trait va de la tête au bout du scellement (longueur inclinée réelle), alors que le noyau modélise une armature horizontale à la cote du milieu du scellement ; c'est un choix de dessin.
+- Les bornes du cadre incluent le bout des tirants comptés, pour qu'ils ne soient pas coupés par le `viewBox` ; les valeurs non finies (`xc`, `yc`, `R`, `L`, `H`, `R ≤ 0`) font retourner `''`. Tous les nombres passent par `f`/`aff` : pas de `NaN` ni d'`Infinity`.
+- Aucune modification de `relire` : `fusion` ne recopie que les clés de même `typeof`, donc `stabilite` absent d'un fichier ancien prend le `false` du modèle.
+- La zone `[data-role="stabilite"]` est exigée par `exige` au chargement : elle a été ajoutée dans les deux pages, sinon l'initialisation de `main.ts` lèverait.
+
+**Points douteux**
+- **Calcul phasé** : `verifier` calcule bien `r.stabilite` sur le cas final, mais les cartes de verdicts et les vérifications de note passent par `verdictsPhasesHtml` / `notePhasee`, qui n'utilisent pas `r.stabilite`. En mode phasé, le dessin de stabilité et les avertissements apparaissent, mais ni carte ni ligne de vérification. C'est le même comportement que Kranz et le plan ne demandait pas d'intégration aux phases ; à trancher si la stabilité doit figurer dans l'enveloppe phasée.
+- Le rapprochement tirant dessiné / tirant compté se fait par égalité flottante à `1e-9` sur `y`. Le noyau et `stabiliteSvg` appliquent la même formule, mais une future modification du noyau pourrait faire disparaître silencieusement le trait sans casser les tests.
+- La recherche de Bishop pour chaque combinaison peut être nettement plus lente que le reste du calcul ; elle ne part que si la case est cochée, mais aucun indicateur de progression n'est affiché (même situation que « Trouver δ passif »).
+- Les erreurs de `src/formules.ts` (fichier non suivi, hors périmètre) restent les seules erreurs de `tsc` ; les fichiers `app/` modifiés n'en produisent aucune.
+
+**Statut des tests**
+- `npx vitest run tests/app/g6b-stabilite.test.ts` : 1 fichier, 6/6 tests passent.
+- `npx vitest run` : 22 fichiers, 170 tests passent.
+- `npx tsc --noEmit -p .` : aucune erreur hors `src/formules.ts` (7 erreurs préexistantes : 6 TS2305 sur des exports absents d'`aedificium-ui`, 1 TS6133 `fini`).
+- Aucun test, aucun fichier de `src/`, ni `package.json`, ni la configuration de vitest/tsc modifié ; rien commité.
+
