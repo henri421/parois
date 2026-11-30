@@ -25,7 +25,7 @@
 import { createConcrete, createSteel, ec2Recommended, rectangularSection, shearWithoutLinks, verifyUniaxial, type NormProfile, type Section } from 'beton-ec2';
 import type { ResultatParoi } from './parois';
 
-export type TypeParoi = 'berlinoise' | 'paroi-moulee' | 'pieux-secants';
+export type TypeParoi = 'berlinoise' | 'paroi-moulee' | 'pieux-secants' | 'palplanches';
 
 export interface PanneauBeton {
   /** Epaisseur du panneau (m). */

@@ -19,6 +19,7 @@ import {
 import type { DonneesAcier } from '../../src/acier';
 import { controlerPanneau, type PanneauBeton } from '../../src/beton';
 import { controlerPieuArme, type PieuArme } from '../../src/pieux-secants';
+import { controlerPalplanche, type DonneesPalplanche } from '../../src/palplanches';
 import { donneesDePhase, phasesAutomatiques, verifierPhases, type Phase, type ResultatPhases } from '../../src/phases';
 import { verifierParoi as calculParoi } from '../../src/parois';
 import { facteurGlobal, type FacteurGlobal } from '../../src/global';
@@ -69,6 +70,9 @@ export interface Saisie {
   /** Pieux secants armes (etape 16, T-P2), en chaines ; lus seulement pour ce type. Cadres vides : sans cadres. */
   diametrePieux: string; entraxePieux: string; fckPieux: string; fykPieux: string;
   nBarresPieux: string; phiBarresPieux: string; enrobagePieux: string; phiCadresPieux: string; pasCadresPieux: string;
+  /** Palplanches (etape 16, T-P3b), en chaines ; lues seulement pour ce type. Beta vide : absent (1). */
+  nomPalplanche: string; formePalplanche: string; WelPalplanche: string; WplPalplanche: string; AvPalplanche: string;
+  classePalplanche: string; fyPalplanche: string; betaPalplanche: string;
   largeurFouille: string; longueurFouille: string; poidsParoi: string;
   /** Calcul phase (lot F) : absents des fichiers anciens, ils y prennent leurs valeurs par defaut. */
   phasage: boolean; surexcavation: string; phases: SaisiePhase[];
@@ -86,6 +90,8 @@ export interface Calcul {
   panneau: PanneauBeton | null;
   /** Pieu secant arme (etape 16, T-P2), null sinon. */
   pieu: PieuArme | null;
+  /** Palplanche (etape 16, T-P3b), null sinon. */
+  palplanche: DonneesPalplanche | null;
   /** Seuil global lu (methode classique), null si desactivee. */
   global: number | null;
   /** Geometrie de Kranz de chaque appui, dans l'ordre de `donnees.appuis` ; null : pas de verification. */
@@ -128,6 +134,7 @@ export function saisieParDefaut(): Saisie {
     aTerrePanneau: '0,06', aFouillePanneau: '0,06', AsTerrePanneau: '1500', AsFouillePanneau: '1500',
     diametrePieux: '0,8', entraxePieux: '1,2', fckPieux: '30', fykPieux: '500',
     nBarresPieux: '12', phiBarresPieux: '25', enrobagePieux: '0,075', phiCadresPieux: '', pasCadresPieux: '',
+    nomPalplanche: 'AZ 26', formePalplanche: 'Z', WelPalplanche: '', WplPalplanche: '', AvPalplanche: '', classePalplanche: '1', fyPalplanche: '355', betaPalplanche: '',
     largeurFouille: '', longueurFouille: '', poidsParoi: '',
     phasage: false, surexcavation: '0,5', phases: [],
     methodeClassique: false, FminSol: '1,6',
@@ -309,6 +316,31 @@ function lirePieu(s: Saisie): PieuArme | null {
   return p;
 }
 
+/**
+ * Palplanche, null pour les autres types. Nombres lus ici ; les refus de donnees (classe, β_B,
+ * modules, aire, f_y) viennent du noyau (controlerPalplanche), traduits par phrase(). β_B vide : absent.
+ */
+function lirePalplanche(s: Saisie): DonneesPalplanche | null {
+  if (s.typeParoi !== 'palplanches') return null;
+  const n = (brut: string, champ: string) => nb(brut, champ);
+  const p: DonneesPalplanche = {
+    nom: s.nomPalplanche.trim() === '' ? T('Palplanche', 'Sheet pile') : s.nomPalplanche.trim(),
+    forme: s.formePalplanche === 'U' ? 'U' : 'Z',
+    W_el: n(s.WelPalplanche, T('Module élastique W_el', 'Elastic modulus W_el')),
+    W_pl: n(s.WplPalplanche, T('Module plastique W_pl', 'Plastic modulus W_pl')),
+    A_v: n(s.AvPalplanche, T('Aire de cisaillement A_v', 'Shear area A_v')),
+    classe: n(s.classePalplanche, T('Classe de la section', 'Section class')) as 1 | 2 | 3,
+    fy: n(s.fyPalplanche, T('Limite d’élasticité f_y', 'Yield strength f_y')),
+  };
+  if (!vide(s.betaPalplanche)) p.beta_B = n(s.betaPalplanche, T('Réduction des serrures β_B', 'Interlock reduction β_B'));
+  try {
+    controlerPalplanche(p);
+  } catch (e) {
+    throw new Refus(phrase(e instanceof Error ? e.message : String(e)));
+  }
+  return p;
+}
+
 function lireAcier(s: Saisie): DonneesAcier {
   const nuance = nuanceLue(s.nuance);
   const profil = (brut: string): { profil: string; nuance: typeof nuance } | null =>
@@ -381,7 +413,7 @@ export function lireSaisie(s: Saisie): Lecture {
       fouille: lireFouille(s),
       poidsParoi: lirePoids(s),
     };
-    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), pieu: lirePieu(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true } };
+    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), pieu: lirePieu(s), palplanche: lirePalplanche(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true } };
   } catch (e) {
     if (e instanceof Refus) return { ok: false, message: e.message };
     throw e;
@@ -452,7 +484,7 @@ export function calculDePhase(c: Calcul, p: Phase, finale: boolean): Calcul {
   const donnees = donneesDePhase(c.donnees, p);
   const indice = (nom: string): number => c.donnees.appuis.findIndex((a) => a.nom === nom);
   return {
-    saisie: c.saisie, donnees, phases: null, global: null, panneau: c.panneau, pieu: c.pieu,
+    saisie: c.saisie, donnees, phases: null, global: null, panneau: c.panneau, pieu: c.pieu, palplanche: c.palplanche,
     // Kranz et stabilite generale ne se verifient que sur le cas final : rien dans les phases
     // intermediaires.
     kranz: [],

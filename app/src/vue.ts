@@ -4,6 +4,7 @@ import { echapper, nombreAffiche, notationHtml, tauxAffiche, traduireSource, typ
 import { verifierAcier, type ElementAcier } from '../../src/acier';
 import { verifierPanneau, type ResultatPanneau, type VerifPanneau } from '../../src/beton';
 import { verifierPieuArme, type ResultatPieuArme } from '../../src/pieux-secants';
+import { verifierPalplancheParoi, type ResultatPalplancheParoi } from '../../src/palplanches';
 import { verifierFond, type ResultatFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
 import type { ResultatParoi } from '../../src/parois';
@@ -240,6 +241,20 @@ function cartesPieu(p: ResultatPieuArme): string {
   return h;
 }
 
+/**
+ * Cartes de la palplanche, par metre de mur : flexion (M_Ed contre M_c,Rd, ou M_v,Rd si l'effort
+ * tranchant reduit le moment), puis tranchant (V_Ed contre V_pl,Rd).
+ */
+export function cartesPalplanche(p: ResultatPalplancheParoi): string {
+  let h = `<div class="groupe">${T('Palplanche, EN 1993-5', 'Sheet pile, EN 1993-5')}</div>`;
+  const reduit = p.interaction ? T(' Moment réduit par l’effort tranchant.', ' Moment reduced by the shear force.') : '';
+  const corpsM = `${sym('M_Ed')} = ${aff(p.MEd, 1)} kN·m/m${T(' ; ', '; ')}${p.interaction ? sym('M_v,Rd') : sym('M_c,Rd')} = ${aff(p.interaction ? p.MvRd : p.McRd, 1)} kN·m/m.${reduit}`;
+  h += carteTaux(T('Flexion', 'Bending'), 'EN 1993-5', p.tauxM, corpsM, false, 'beton');
+  const corpsV = `${sym('V_Ed')} = ${aff(p.VEd, 1)} kN/m${T(' ; ', '; ')}${sym('V_pl,Rd')} = ${aff(p.VplRd, 1)} kN/m.`;
+  h += carteTaux(T('Effort tranchant', 'Shear'), 'EN 1993-5', p.tauxV, corpsV, false, 'beton');
+  return h;
+}
+
 export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlobal | null; kranz?: ResultatKranz[]; stabilite?: ResultatStabiliteParoi[] | null }): string {
   const cl = clauses(r.generation);
   const kranz = r.kranz ?? [];
@@ -286,6 +301,7 @@ export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlo
   }
   if (c.panneau !== null) h += cartesPanneau(verifierPanneau(r, c.panneau));
   if (c.pieu !== null) h += cartesPieu(verifierPieuArme(r, c.pieu));
+  if (c.palplanche) h += cartesPalplanche(verifierPalplancheParoi(r, c.palplanche));
   const fond = verifierFond(c.donnees, r);
   h += `<div class="groupe">${T('Fond de fouille et équilibre vertical', 'Excavation base and vertical equilibrium')}</div>`;
   if (fond.hyd !== null) {
@@ -344,6 +360,7 @@ export function verificationsDe(calcul: Calcul, r: ResultatParoi, fond: Resultat
   const acier = verifierAcier(calcul.donnees, r, calcul.acier);
   const panneau = calcul.panneau === null ? null : verifierPanneau(r, calcul.panneau);
   const pieu = calcul.pieu === null ? null : verifierPieuArme(r, calcul.pieu);
+  const palplanche = calcul.palplanche ? verifierPalplancheParoi(r, calcul.palplanche) : null;
   const cl = clauses(r.generation);
   return [
     ...r.combinaisons.map((x) => ({
@@ -369,6 +386,10 @@ export function verificationsDe(calcul: Calcul, r: ResultatParoi, fond: Resultat
     ...(pieu === null ? [] : [
       { nom: T('Pieu armé, flexion', 'Reinforced pile, bending'), clause: 'EN 1992-1-1, 6.1', taux: pieu.tauxM, ok: pieu.tauxM <= 1 },
       { nom: T('Pieu armé, tranchant', 'Reinforced pile, shear'), clause: pieu.avecCadres ? 'EN 1992-1-1, 6.2.3' : 'EN 1992-1-1, 6.2.2', taux: pieu.tauxV, ok: pieu.tauxV <= 1 },
+    ]),
+    ...(palplanche === null ? [] : [
+      { nom: T('Palplanche, flexion', 'Sheet pile, bending'), clause: 'EN 1993-5', taux: palplanche.tauxM, ok: palplanche.tauxM <= 1 },
+      { nom: T('Palplanche, tranchant', 'Sheet pile, shear'), clause: 'EN 1993-5', taux: palplanche.tauxV, ok: palplanche.tauxV <= 1 },
     ]),
     ...acier.map((x) => ({
       nom: `${titreAcier(x)}, ${x.profil} ${x.nuance}`,

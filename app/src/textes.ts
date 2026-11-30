@@ -45,6 +45,14 @@ const EXACTES: Record<string, string> = {
     'The cover to the bar axis must stay below the pile radius: the cage would fall outside the pile (m).',
   'Le diamètre des cadres doit être strictement positif (mm).': 'The link diameter must be strictly positive (mm).',
   'Le pas des cadres doit être strictement positif (m).': 'The link spacing must be strictly positive (m).',
+  // Palplanches (src/palplanches.ts).
+  'La classe de la palplanche doit être 1, 2 ou 3 : la classe 4 n’est pas traitée (hors périmètre).':
+    'The sheet pile class must be 1, 2 or 3: class 4 is not covered (out of scope).',
+  'Le coefficient β_B de réduction des serrures doit être dans ]0 ; 1].': 'The interlock reduction coefficient β_B must be in ]0 ; 1].',
+  'Le module élastique W_el doit être strictement positif (cm³/m).': 'The elastic modulus W_el must be strictly positive (cm³/m).',
+  'Le module plastique W_pl doit être strictement positif (cm³/m).': 'The plastic modulus W_pl must be strictly positive (cm³/m).',
+  'L’aire de cisaillement A_v doit être strictement positive (cm²/m).': 'The shear area A_v must be strictly positive (cm²/m).',
+  'La limite d’élasticité f_y doit être strictement positive (MPa).': 'The yield strength f_y must be strictly positive (MPa).',
 };
 
 const REGLES: RegleDePhrase[] = [
@@ -163,6 +171,12 @@ const EXACTES_CLASSEUR: Record<string, string> = {
   'Résistance au tranchant du pieu, avec cadres': 'Shear resistance of the pile, with links',
   'Résistance au tranchant du pieu, sans armatures': 'Shear resistance of the pile, without shear reinforcement',
   'Pieu armé, flexion': 'Reinforced pile, bending', 'Pieu armé, tranchant': 'Reinforced pile, shear',
+  // Palplanches (src/formules.ts, structureDuClasseur et donneesDuClasseur).
+  'Palplanches': 'Sheet piles', 'Palplanche, par mètre de mur': 'Sheet pile, per metre of wall', 'Nom de la palplanche': 'Sheet pile name',
+  'Forme': 'Shape', 'Module élastique': 'Elastic modulus', 'Module plastique': 'Plastic modulus', 'Aire de cisaillement': 'Shear area',
+  'Classe de la section': 'Section class', 'Limite d’élasticité': 'Yield strength', 'Réduction des serrures': 'Interlock reduction',
+  'Moment résistant plastique ou élastique': 'Resistance moment, plastic or elastic', 'Moment résistant retenu, avec effort tranchant': 'Resistance moment retained, with shear force',
+  'Résistance plastique au tranchant': 'Plastic shear resistance', 'Palplanche, flexion': 'Sheet pile, bending', 'Palplanche, tranchant': 'Sheet pile, shear',
   // Clauses.
   'EN 1997-3:2025, 7.6.3 et D.8': 'EN 1997-3:2025, 7.6.3 and D.8', 'Bishop, cercle sous le pied': 'Bishop, circle below the toe',
 };

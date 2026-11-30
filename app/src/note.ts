@@ -4,6 +4,7 @@ import { avertissement2eGeneration, avertissementAnnexeLu, nombreAffiche, tauxAf
 import { verifierAcier, type ElementAcier } from '../../src/acier';
 import { verifierPanneau, type ResultatPanneau } from '../../src/beton';
 import { verifierPieuArme, type ResultatPieuArme } from '../../src/pieux-secants';
+import { verifierPalplancheParoi, type ResultatPalplancheParoi } from '../../src/palplanches';
 import { verifierFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
 import type { ResultatParoi } from '../../src/parois';
@@ -94,6 +95,18 @@ const tableauPanneau = (p: ResultatPanneau): ElementNote => ({
   ],
 });
 
+/** Palplanche, par metre de mur : flexion (M_Ed contre M_c,Rd ou M_v,Rd) et tranchant (V_Ed contre V_pl,Rd). */
+const tableauPalplanche = (p: ResultatPalplancheParoi): ElementNote => ({
+  type: 'tableau',
+  titre: T('Palplanche, par mètre de mur', 'Sheet pile, per metre of wall'),
+  entetes: [T('Vérification', 'Check'), T('Sollicitation', 'Action'), T('Résistance', 'Resistance'), T('Taux', 'Ratio')],
+  lignes: [
+    [p.interaction ? T('Flexion, moment réduit', 'Bending, reduced moment') : T('Flexion', 'Bending'),
+      `${aff(p.MEd, 1)} kN·m/m`, `${aff(p.interaction ? p.MvRd : p.McRd, 1)} kN·m/m`, tauxAffiche(p.tauxM)],
+    [T('Effort tranchant', 'Shear'), `${aff(p.VEd, 1)} kN/m`, `${aff(p.VplRd, 1)} kN/m`, tauxAffiche(p.tauxV)],
+  ],
+});
+
 /** Pieu secant arme : flexion et tranchant par pieu (M_Ed, M_Rd ; V_Ed, V_Rd). */
 const tableauPieu = (p: ResultatPieuArme): ElementNote => ({
   type: 'tableau',
@@ -157,6 +170,7 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
   const acier = verifierAcier(calcul.donnees, r, calcul.acier);
   const panneau = calcul.panneau === null ? null : verifierPanneau(r, calcul.panneau);
   const pieu = calcul.pieu === null ? null : verifierPieuArme(r, calcul.pieu);
+  const palplanche = calcul.palplanche ? verifierPalplancheParoi(r, calcul.palplanche) : null;
   const fond = verifierFond(calcul.donnees, r);
   const rp = verifierPhasage(calcul);
   const ph = rp === null ? null : notePhasee(calcul, rp);
@@ -234,7 +248,7 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
         ...r.combinaisons.map((x) => bloc(`${T('Coefficients', 'Factors')}, ${nomCombinaison(x.nom)}`,
           x.coefficients.map((k) => ({ symbole: k.nom, libelle: sourceAffichee(k.source), valeur: nombreAffiche(k.valeur, 3) })))),
       ],
-      calculs: [...(ph === null ? tableaux(calcul, r) : [...ph.calculs, ...tableaux(calcul, r).slice(-1)]), ...tableauAcier(acier), ...(panneau === null ? [] : [tableauPanneau(panneau)]), ...(pieu === null ? [] : [tableauPieu(pieu)]), ...blocsResultat(r).map((b): ElementNote => ({ type: 'bloc', bloc: b }))],
+      calculs: [...(ph === null ? tableaux(calcul, r) : [...ph.calculs, ...tableaux(calcul, r).slice(-1)]), ...tableauAcier(acier), ...(panneau === null ? [] : [tableauPanneau(panneau)]), ...(pieu === null ? [] : [tableauPieu(pieu)]), ...(palplanche === null ? [] : [tableauPalplanche(palplanche)]), ...blocsResultat(r).map((b): ElementNote => ({ type: 'bloc', bloc: b }))],
     },
     verifications,
     avertissements: [...(lu ? [avertissementAnnexeLu()].filter((a) => a !== '') : []), ...(r.generation === 2 ? [avertissement2eGeneration()] : []), ...[...new Set([...r.alertes, ...(r.kranz ?? []).flatMap((k) => k.alertes), ...(r.stabilite ?? []).flatMap((s) => s.avertissements)])].map(phrase)],

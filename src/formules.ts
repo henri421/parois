@@ -16,6 +16,7 @@ import type { CartoucheXlsx, ClasseurCalcul, GroupeXlsx, LigneCalculXlsx, LigneD
 import type { DonneesAcier, ElementAcier } from './acier';
 import type { PanneauBeton, ResultatPanneau } from './beton';
 import type { PieuArme, ResultatPieuArme } from './pieux-secants';
+import type { DonneesPalplanche, ResultatPalplancheParoi } from './palplanches';
 import type { ResultatFond } from './fond';
 import type { FacteurGlobal } from './global';
 import type { GeometrieKranz, ResultatKranz } from './kranz';
@@ -51,6 +52,8 @@ export interface EntreesClasseur {
   panneau?: { donnees: PanneauBeton; resultat: ResultatPanneau } | null;
   /** Pieux secants armes (etape 16, T-P2) : donnees et resultat au calcul final ; null sinon. Absent : null. */
   pieu?: { donnees: PieuArme; resultat: ResultatPieuArme } | null;
+  /** Palplanches (etape 16, T-P3b) : caracteristiques saisies et resultat au calcul final ; null sinon. Absent : null. */
+  palplanche?: { donnees: DonneesPalplanche; resultat: ResultatPalplancheParoi } | null;
 }
 
 /** Plus petit nombre de decimales (0 a 3) qui ecrit la valeur sans la deformer. */
@@ -195,6 +198,20 @@ function donneesDuClasseur(e: EntreesClasseur): GroupeXlsx<LigneDonneeXlsx>[] {
         donnee('Nombre de barres', 'n', p.nBarres, '-', undefined, undefined, 0), donnee('Diamètre des barres', 'φ', p.phiBarre, 'mm'),
         donnee('Enrobage à l’axe des barres', 'c', p.enrobage, 'm'),
         ...(p.cadres === null ? [texte('Cadres', 'aucun')] : [donnee('Diamètre des cadres', 'φ_w', p.cadres.phi, 'mm'), donnee('Pas des cadres', 's', p.cadres.pas, 'm')]),
+      ],
+    });
+  }
+  if (e.palplanche) {
+    const p = e.palplanche.donnees;
+    g.push({
+      titre: 'Palplanches',
+      lignes: [
+        texte('Type de paroi', 'Palplanches'),
+        texte('Nom de la palplanche', p.nom), texte('Forme', p.forme),
+        donnee('Module élastique', 'W_el', p.W_el, 'cm³/m'), donnee('Module plastique', 'W_pl', p.W_pl, 'cm³/m'),
+        donnee('Aire de cisaillement', 'A_v', p.A_v, 'cm²/m'), donnee('Classe de la section', 'classe', p.classe, '-', undefined, undefined, 0),
+        donnee('Limite d’élasticité', 'f_y', p.fy, 'MPa'),
+        ...(p.beta_B === undefined ? [] : [donnee('Réduction des serrures', 'β_B', p.beta_B, '-')]),
       ],
     });
   }
@@ -609,6 +626,27 @@ function structureDuClasseur(e: EntreesClasseur): Calcule {
     verifications.push({
       nom: 'Pieu armé, tranchant', sollicitation: 'pie_VEd', resistance: 'pie_VRd', unite: 'kN',
       valeurSollicitation: v.VEd, valeurResistance: v.VRd, clause: clauseV,
+    });
+  }
+  if (e.palplanche) {
+    const v = e.palplanche.resultat;
+    groupes.push({
+      titre: 'Palplanche, par mètre de mur',
+      lignes: lignes(
+        fige('Moment de calcul', 'M_Ed', 'pal_MEd', v.MEd, 'kN·m/m', 'EN 1993-5'),
+        fige('Moment résistant plastique ou élastique', 'M_c,Rd', 'pal_McRd', v.McRd, 'kN·m/m', 'EN 1993-5'),
+        fige('Moment résistant retenu, avec effort tranchant', 'M_v,Rd', 'pal_MvRd', v.MvRd, 'kN·m/m', 'EN 1993-5'),
+        fige('Effort tranchant de calcul', 'V_Ed', 'pal_VEd', v.VEd, 'kN/m', 'EN 1993-5'),
+        fige('Résistance plastique au tranchant', 'V_pl,Rd', 'pal_VplRd', v.VplRd, 'kN/m', 'EN 1993-5'),
+      ),
+    });
+    verifications.push({
+      nom: 'Palplanche, flexion', sollicitation: 'pal_MEd', resistance: 'pal_MvRd', unite: 'kN·m/m',
+      valeurSollicitation: v.MEd, valeurResistance: v.MvRd, clause: 'EN 1993-5',
+    });
+    verifications.push({
+      nom: 'Palplanche, tranchant', sollicitation: 'pal_VEd', resistance: 'pal_VplRd', unite: 'kN/m',
+      valeurSollicitation: v.VEd, valeurResistance: v.VplRd, clause: 'EN 1993-5',
     });
   }
   return { groupes, verifications };

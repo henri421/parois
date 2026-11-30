@@ -27,7 +27,7 @@
             <label class="ligne"><span>Total length L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
             <label class="ligne"><span>Stiffness EI (kN·m²/m)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
             <label class="ligne"><span>Stiffness EA (kN/m)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
-            <label class="ligne"><span>Wall type</span><select data-champ="typeParoi"><option value="berlinoise">Soldier-pile wall</option><option value="paroi-moulee">Cast-in-place wall panel (reinforced concrete)</option><option value="pieux-secants">Reinforced secant piles</option></select></label>
+            <label class="ligne"><span>Wall type</span><select data-champ="typeParoi"><option value="berlinoise">Soldier-pile wall</option><option value="paroi-moulee">Cast-in-place wall panel (reinforced concrete)</option><option value="pieux-secants">Reinforced secant piles</option><option value="palplanches">Steel sheet piles</option></select></label>
             <div data-si-type="berlinoise">
               <label class="ligne"><span>Soldier pile section</span><input type="text" data-champ="profilParoi" placeholder="none" /></label>
             </div>
@@ -56,6 +56,17 @@
               <label class="ligne"><span>Links, diameter φ<sub>w</sub> (mm), optional</span><input type="text" inputmode="decimal" data-champ="phiCadresPieux" /></label>
               <label class="ligne"><span>Links, spacing s (m), optional</span><input type="text" inputmode="decimal" data-champ="pasCadresPieux" /></label>
               <span class="source">M and V per pile: values per metre of wall × spacing of reinforced piles. Without links, V<sub>Rd,c</sub> only. Unreinforced piles play no part in this check.</span>
+            </div>
+            <div data-si-type="palplanches">
+              <label class="ligne"><span>Sheet pile name</span><input type="text" data-champ="nomPalplanche" /></label>
+              <label class="ligne"><span>Shape</span><select data-champ="formePalplanche"><option value="Z">Z</option><option value="U">U</option></select></label>
+              <label class="ligne"><span>Elastic modulus W<sub>el</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WelPalplanche" /></label>
+              <label class="ligne"><span>Plastic modulus W<sub>pl</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WplPalplanche" /></label>
+              <label class="ligne"><span>Shear area A<sub>v</sub> (cm²/m)</span><input type="text" inputmode="decimal" data-champ="AvPalplanche" /></label>
+              <label class="ligne"><span>Section class (1, 2 or 3)</span><input type="text" inputmode="numeric" data-champ="classePalplanche" /></label>
+              <label class="ligne"><span>Yield strength f<sub>y</sub> (MPa)</span><input type="text" inputmode="decimal" data-champ="fyPalplanche" /></label>
+              <label class="ligne"><span>Interlock reduction β<sub>B</sub>, optional</span><input type="text" inputmode="decimal" data-champ="betaPalplanche" /></label>
+              <span class="source">Values entered per metre of wall (no catalogue). M and V: envelope per metre of wall. Class 4 not covered.</span>
             </div>
             <label class="ligne"><span>Toe fixity (%)</span><input type="text" inputmode="decimal" data-champ="degre" /></label>
             <span class="source">0 %: free toe. 100 %: fixed toe, embedment increased by 20 %.</span>

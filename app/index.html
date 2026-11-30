@@ -27,7 +27,7 @@
             <label class="ligne"><span>Longueur totale L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
             <label class="ligne"><span>Rigidité EI (kN·m²/m)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
             <label class="ligne"><span>Rigidité EA (kN/m)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
-            <label class="ligne"><span>Type de paroi</span><select data-champ="typeParoi"><option value="berlinoise">Berlinoise</option><option value="paroi-moulee">Paroi moulée (panneau en béton armé)</option><option value="pieux-secants">Pieux sécants armés</option></select></label>
+            <label class="ligne"><span>Type de paroi</span><select data-champ="typeParoi"><option value="berlinoise">Berlinoise</option><option value="paroi-moulee">Paroi moulée (panneau en béton armé)</option><option value="pieux-secants">Pieux sécants armés</option><option value="palplanches">Palplanches (acier)</option></select></label>
             <div data-si-type="berlinoise">
               <label class="ligne"><span>Profilé de berlinoise</span><input type="text" data-champ="profilParoi" placeholder="aucun" /></label>
             </div>
@@ -56,6 +56,17 @@
               <label class="ligne"><span>Cadres, diamètre φ<sub>w</sub> (mm), facultatif</span><input type="text" inputmode="decimal" data-champ="phiCadresPieux" /></label>
               <label class="ligne"><span>Cadres, pas s (m), facultatif</span><input type="text" inputmode="decimal" data-champ="pasCadresPieux" /></label>
               <span class="source">M et V par pieu : valeurs par mètre de paroi × entraxe des pieux armés. Sans cadres, V<sub>Rd,c</sub> seul. Les pieux non armés n’ont aucun rôle dans ce calcul.</span>
+            </div>
+            <div data-si-type="palplanches">
+              <label class="ligne"><span>Nom de la palplanche</span><input type="text" data-champ="nomPalplanche" /></label>
+              <label class="ligne"><span>Forme</span><select data-champ="formePalplanche"><option value="Z">Z</option><option value="U">U</option></select></label>
+              <label class="ligne"><span>Module élastique W<sub>el</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WelPalplanche" /></label>
+              <label class="ligne"><span>Module plastique W<sub>pl</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WplPalplanche" /></label>
+              <label class="ligne"><span>Aire de cisaillement A<sub>v</sub> (cm²/m)</span><input type="text" inputmode="decimal" data-champ="AvPalplanche" /></label>
+              <label class="ligne"><span>Classe de la section (1, 2 ou 3)</span><input type="text" inputmode="numeric" data-champ="classePalplanche" /></label>
+              <label class="ligne"><span>Limite d’élasticité f<sub>y</sub> (MPa)</span><input type="text" inputmode="decimal" data-champ="fyPalplanche" /></label>
+              <label class="ligne"><span>Réduction des serrures β<sub>B</sub>, facultatif</span><input type="text" inputmode="decimal" data-champ="betaPalplanche" /></label>
+              <span class="source">Caractéristiques saisies, par mètre de mur (pas de catalogue). M et V : enveloppe par mètre de mur. Classe 4 non traitée.</span>
             </div>
             <label class="ligne"><span>Encastrement du pied (%)</span><input type="text" inputmode="decimal" data-champ="degre" /></label>
             <span class="source">0 % : pied libre. 100 % : pied encastré, fiche majorée de 20 %.</span>

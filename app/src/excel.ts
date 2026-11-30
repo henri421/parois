@@ -9,6 +9,7 @@ import { verifierAcier } from '../../src/acier';
 import { verifierPanneau } from '../../src/beton';
 import { verifierFond } from '../../src/fond';
 import { verifierPieuArme } from '../../src/pieux-secants';
+import { verifierPalplancheParoi } from '../../src/palplanches';
 import { classeurParois, type EntreesClasseur } from '../../src/formules';
 import type { ResultatPhases } from '../../src/phases';
 import { calculDePhase, type Calcul, type Resultat } from './form';
@@ -31,6 +32,7 @@ export function entreesClasseur(calcul: Calcul, r: Resultat, phases: ResultatPha
     cas, donneesAcier: calcul.acier, phasage: phases, global: r.global, kranz: r.kranz, geometriesKranz: calcul.kranz, stabilite: r.stabilite,
     panneau: calcul.panneau === null ? null : { donnees: calcul.panneau, resultat: verifierPanneau(r, calcul.panneau) },
     pieu: calcul.pieu === null ? null : { donnees: calcul.pieu, resultat: verifierPieuArme(r, calcul.pieu) },
+    palplanche: calcul.palplanche === null ? null : { donnees: calcul.palplanche, resultat: verifierPalplancheParoi(r, calcul.palplanche) },
   };
 }
 
