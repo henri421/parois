@@ -20,6 +20,7 @@ import type { DonneesAcier } from '../../src/acier';
 import { controlerPanneau, type PanneauBeton } from '../../src/beton';
 import { controlerBlindage, porteeBlindage, verifierBlindage, type BlindageBeton, type ResultatBlindage } from '../../src/blindage';
 import { controlerPieuArme, type PieuArme } from '../../src/pieux-secants';
+import { moduleBeton, rigiditePanneau, rigiditePieux, rigiditeProfil, type RigiditeParoi } from '../../src/rigidite';
 import { controlerPalplanche, type DonneesPalplanche } from '../../src/palplanches';
 import { donneesDePhase, phasesAutomatiques, verifierPhases, type Phase, type ResultatPhases } from '../../src/phases';
 import { verifierParoi as calculParoi } from '../../src/parois';
@@ -78,6 +79,8 @@ export interface Saisie {
   blindage: string; epaisseurBlindage: string; fckBlindage: string; fykBlindage: string;
   AsBlindage: string; enrobageBlindage: string; etaBlindage: string;
   largeurFouille: string; longueurFouille: string; poidsParoi: string;
+  /** Rigidite calculee : part de la rigidite brute du beton (vide : 1) et pieux comptes par entraxe arme (vide : 1). Absents des fichiers anciens. */
+  alphaRigidite?: string; pieuxParEntraxe?: string;
   /** Calcul phase (lot F) : absents des fichiers anciens, ils y prennent leurs valeurs par defaut. */
   phasage: boolean; surexcavation: string; phases: SaisiePhase[];
   /** Methode classique (lot G4) : absents des fichiers anciens, ils y prennent leurs valeurs par defaut. */
@@ -104,6 +107,8 @@ export interface Calcul {
   kranz: (GeometrieKranz | null)[];
   /** Stabilite generale du site demandee (lot G6b). */
   stabilite: boolean;
+  /** Origine de EI et EA quand l'une d'elles est calculee (champ vide) ; null ou absent : saisies. */
+  rigidite?: string | null;
 }
 export type Resultat = ResultatParoi & { global: FacteurGlobal | null; kranz: ResultatKranz[]; stabilite: ResultatStabiliteParoi[] | null };
 export type Lecture = { ok: true; calcul: Calcul } | { ok: false; message: string };
@@ -142,7 +147,7 @@ export function saisieParDefaut(): Saisie {
     nBarresPieux: '12', phiBarresPieux: '25', enrobagePieux: '0,075', phiCadresPieux: '', pasCadresPieux: '',
     nomPalplanche: 'AZ 26', formePalplanche: 'Z', WelPalplanche: '', WplPalplanche: '', AvPalplanche: '', classePalplanche: '1', fyPalplanche: '355', betaPalplanche: '',
     blindage: 'aucun', epaisseurBlindage: '0,15', fckBlindage: '30', fykBlindage: '500', AsBlindage: '500', enrobageBlindage: '0,03', etaBlindage: '1',
-    largeurFouille: '', longueurFouille: '', poidsParoi: '',
+    largeurFouille: '', longueurFouille: '', poidsParoi: '', alphaRigidite: '', pieuxParEntraxe: '',
     phasage: false, surexcavation: '0,5', phases: [],
     methodeClassique: false, FminSol: '1,6',
     stabilite: false,
@@ -431,14 +436,75 @@ function lireSeuilGlobal(s: Saisie): number | null {
   return F;
 }
 
+/**
+ * Rigidites de la paroi calculees depuis le type (champs EI ou EA vides) : paroi moulee, pieux secants,
+ * berlinoise avec profile. null : pas de calcul possible (palplanches, berlinoise sans profile).
+ */
+function rigiditeAuto(s: Saisie): { r: RigiditeParoi; texte: string } | null {
+  const ecm = (fck: number): string => nombreAffiche(Math.round(moduleBeton(fck)), 0);
+  const brutAlpha = s.alphaRigidite ?? '';
+  const alpha = vide(brutAlpha) ? 1 : nb(brutAlpha, T('Part de la rigidité du béton', 'Share of concrete stiffness'));
+  if (!(alpha > 0 && alpha <= 1)) throw new Refus(T('La part de la rigidité du béton doit être comprise entre 0 (exclu) et 1.', 'The share of concrete stiffness must lie between 0 (excluded) and 1.'));
+  const reduite = alpha < 1 ? T(`, réduite à ${nombreAffiche(alpha * 100, 0)} %`, `, reduced to ${nombreAffiche(alpha * 100, 0)} %`) : '';
+  if (s.typeParoi === 'paroi-moulee') {
+    const e = nb(s.epaisseurPanneau, T('Épaisseur du panneau', 'Panel thickness'));
+    const fck = nb(s.fckPanneau, T('fck du béton', 'Concrete fck'));
+    return { r: rigiditePanneau(e, fck, alpha), texte: T(`panneau de ${nombreAffiche(e, 2)} m, E béton = ${ecm(fck)} MPa${reduite}`, `${nombreAffiche(e, 2)} m panel, concrete E = ${ecm(fck)} MPa${reduite}`) };
+  }
+  if (s.typeParoi === 'pieux-secants') {
+    const D = nb(s.diametrePieux, T('Diamètre du pieu', 'Pile diameter'));
+    const e = nb(s.entraxePieux, T('Entraxe des pieux armés', 'Spacing of reinforced piles'));
+    const fck = nb(s.fckPieux, T('fck du béton', 'Concrete fck'));
+    if (!(D > 0 && e > 0)) return null;
+    const brutN = s.pieuxParEntraxe ?? '';
+    const n = vide(brutN) ? 1 : nb(brutN, T('Pieux comptés par entraxe armé', 'Piles counted per reinforced spacing'));
+    if (!(Number.isInteger(n) && n >= 1)) throw new Refus(T('Les pieux comptés par entraxe armé : un entier au moins égal à 1.', 'Piles counted per reinforced spacing: an integer of at least 1.'));
+    const qui = n === 1 ? T('pieux armés seuls', 'reinforced piles only') : T(`${n} pieux par entraxe armé, recouvrement ignoré`, `${n} piles per reinforced spacing, overlap ignored`);
+    return {
+      r: rigiditePieux(D, e, fck, alpha, n),
+      texte: T(`${qui}, D = ${nombreAffiche(D, 2)} m, entraxe armé ${nombreAffiche(e, 2)} m, E béton = ${ecm(fck)} MPa${reduite}`, `${qui}, D = ${nombreAffiche(D, 2)} m, reinforced spacing ${nombreAffiche(e, 2)} m, concrete E = ${ecm(fck)} MPa${reduite}`),
+    };
+  }
+  if (s.typeParoi === 'berlinoise' && !vide(s.profilParoi)) {
+    const e = entraxeProfils(s.entraxeProfils);
+    const nom = s.profilParoi.trim();
+    try {
+      return { r: rigiditeProfil(nom, e), texte: T(`${nom} tous les ${nombreAffiche(e, 2)} m, E = 210 GPa, blindage non compté`, `${nom} every ${nombreAffiche(e, 2)} m, E = 210 GPa, lagging ignored`) };
+    } catch (err) {
+      throw new Refus(phrase(err instanceof Error ? err.message : String(err)));
+    }
+  }
+  return null;
+}
+
+/** EI et EA : saisies, ou calculees depuis le type de paroi quand le champ est vide. */
+function lireRigidite(s: Saisie): { EI: number; EA: number; origine: string | null } {
+  const EIvide = vide(s.EI);
+  const EAvide = vide(s.EA);
+  if (!EIvide && !EAvide) return { EI: nb(s.EI, T('Rigidité EI', 'Stiffness EI')), EA: nb(s.EA, T('Rigidité EA', 'Stiffness EA')), origine: null };
+  const auto = rigiditeAuto(s);
+  if (auto === null) {
+    throw new Refus(T(
+      'Rigidités EI et EA : à saisir pour ce type de paroi (calcul automatique pour la paroi moulée, les pieux sécants et la berlinoise avec profilé).',
+      'Stiffnesses EI and EA: enter them for this wall type (computed automatically for diaphragm walls, secant piles and soldier piles with a section).',
+    ));
+  }
+  return {
+    EI: EIvide ? auto.r.EI : nb(s.EI, T('Rigidité EI', 'Stiffness EI')),
+    EA: EAvide ? auto.r.EA : nb(s.EA, T('Rigidité EA', 'Stiffness EA')),
+    origine: auto.texte,
+  };
+}
+
 export function lireSaisie(s: Saisie): Lecture {
   try {
     const forme = FORMES.includes(s.forme as FormeRedistribution) ? (s.forme as FormeRedistribution) : 'aucune';
+    const rig = lireRigidite(s);
     const donnees: DonneesParoi = {
       H: nb(s.H, T('Hauteur retenue H', 'Retained height H')),
       L: nb(s.L, T('Longueur de la paroi', 'Wall length')),
-      EI: nb(s.EI, T('Rigidité EI', 'Stiffness EI')),
-      EA: nb(s.EA, T('Rigidité EA', 'Stiffness EA')),
+      EI: rig.EI,
+      EA: rig.EA,
       degreEncastrement: nb(s.degre, T('Degré d’encastrement', 'Degree of toe fixity')) / 100,
       partK0: nb(s.partK0, T('Part de K_0', 'Share of K_0')),
       redistribution: forme === 'polygone' ? { forme, polygone: lirePolygone(s.polygone) } : { forme },
@@ -451,7 +517,7 @@ export function lireSaisie(s: Saisie): Lecture {
       fouille: lireFouille(s),
       poidsParoi: lirePoids(s),
     };
-    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), pieu: lirePieu(s), palplanche: lirePalplanche(s), blindage: lireBlindage(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true } };
+    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), pieu: lirePieu(s), palplanche: lirePalplanche(s), blindage: lireBlindage(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true, rigidite: rig.origine } };
   } catch (e) {
     if (e instanceof Refus) return { ok: false, message: e.message };
     throw e;

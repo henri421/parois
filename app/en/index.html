@@ -25,13 +25,15 @@
             <legend>Wall and excavation</legend>
             <label class="ligne"><span>Retained height H (m)</span><input type="text" inputmode="decimal" data-champ="H" /></label>
             <label class="ligne"><span>Total length L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
-            <label class="ligne"><span>Stiffness EI (kN·m²/m)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
-            <label class="ligne"><span>Stiffness EA (kN/m)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
+            <label class="ligne"><span>Stiffness EI (kN·m²/m, empty: computed)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
+            <label class="ligne"><span>Stiffness EA (kN/m, empty: computed)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
+            <label class="ligne"><span>Share of concrete stiffness kept (0 to 1, empty: 1)</span><input type="text" inputmode="decimal" data-champ="alphaRigidite" /></label>
+            <span class="source">Empty EI and EA: computed from the wall type (concrete: E<sub>cm</sub> from EC2, times the share kept for cracking or creep, often 0.5 to 0.7; steel: E = 210 GPa). Sheet piles: enter them.</span>
             <label class="ligne"><span>Wall type</span><select data-champ="typeParoi"><option value="berlinoise">Soldier-pile wall</option><option value="paroi-moulee">Cast-in-place wall panel (reinforced concrete)</option><option value="pieux-secants">Reinforced secant piles</option><option value="palplanches">Steel sheet piles</option></select></label>
             <div data-si-type="berlinoise">
               <label class="ligne"><span>Soldier pile section</span><input type="text" data-champ="profilParoi" placeholder="none" /></label>
             </div>
-            <label class="ligne"><span>Steel grade</span><select data-champ="nuance"><option value="S235">S235</option><option value="S275">S275</option><option value="S355">S355</option><option value="S420">S420</option><option value="S460">S460</option></select></label>
+            <label class="ligne"><span>Steel grade (sections, struts, walers)</span><select data-champ="nuance"><option value="S235">S235</option><option value="S275">S275</option><option value="S355">S355</option><option value="S420">S420</option><option value="S460">S460</option></select></label>
             <div data-si-type="berlinoise">
               <label class="ligne"><span>Pile spacing (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
             <div data-si-type="berlinoise">
@@ -59,6 +61,7 @@
             </div>
             <div data-si-type="pieux-secants">
               <label class="ligne"><span>Pile diameter D (m)</span><input type="text" inputmode="decimal" data-champ="diametrePieux" /></label>
+              <label class="ligne"><span>Piles counted per reinforced spacing (empty: 1, reinforced only)</span><input type="text" inputmode="decimal" data-champ="pieuxParEntraxe" /></label>
               <label class="ligne"><span>Spacing of reinforced piles (m)</span><input type="text" inputmode="decimal" data-champ="entraxePieux" /></label>
               <label class="ligne"><span>Concrete characteristic strength fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPieux" /></label>
               <label class="ligne"><span>Steel yield strength fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPieux" /></label>

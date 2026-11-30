@@ -92,7 +92,7 @@ function ecrireSaisie(): void {
   for (const e of formulaire.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-champ]')) {
     const v = (saisie as unknown as Racine)[e.dataset.champ ?? ''];
     if (e instanceof HTMLInputElement && e.type === 'checkbox') e.checked = v === true;
-    else e.value = String(v);
+    else e.value = String(v ?? '');
   }
 }
 

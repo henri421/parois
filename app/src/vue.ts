@@ -503,12 +503,14 @@ const FORMES_EN: Record<string, string> = {
 export function entreesParSection(c: Calcul): Record<'geometrie' | 'hypotheses' | 'eau', LigneResultat[]> {
   const d = c.donnees;
   const f = d.redistribution.forme;
+  // Rigidite calculee quand le champ est vide : l'origine suit la valeur (les deux champs partagent la meme).
+  const calculee = c.rigidite ? ` (${T('calculée', 'computed')} : ${c.rigidite})` : '';
   return {
     geometrie: [
       ligne('H', T('Hauteur retenue', 'Retained height'), `${aff(d.H, 2)} m`),
       ligne('L', T('Longueur de la paroi', 'Wall length'), `${aff(d.L, 2)} m`),
-      ligne('EI', T('Rigidité en flexion', 'Bending stiffness'), `${aff(d.EI, 0)} kN·m²/m`),
-      ligne('EA', T('Rigidité axiale', 'Axial stiffness'), `${aff(d.EA, 0)} kN/m`),
+      ligne('EI', T('Rigidité en flexion', 'Bending stiffness'), `${aff(d.EI, 0)} kN·m²/m${calculee}`),
+      ligne('EA', T('Rigidité axiale', 'Axial stiffness'), `${aff(d.EA, 0)} kN/m${calculee}`),
     ],
     hypotheses: [
       ligne('g', T('Degré d’encastrement du pied', 'Degree of toe fixity'), `${aff(d.degreEncastrement * 100, 0)} %`),
