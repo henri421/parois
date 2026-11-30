@@ -18,6 +18,7 @@ import {
 } from '../../src/parois';
 import type { DonneesAcier } from '../../src/acier';
 import { controlerPanneau, type PanneauBeton } from '../../src/beton';
+import { controlerBlindage, porteeBlindage, verifierBlindage, type BlindageBeton, type ResultatBlindage } from '../../src/blindage';
 import { controlerPieuArme, type PieuArme } from '../../src/pieux-secants';
 import { controlerPalplanche, type DonneesPalplanche } from '../../src/palplanches';
 import { donneesDePhase, phasesAutomatiques, verifierPhases, type Phase, type ResultatPhases } from '../../src/phases';
@@ -73,6 +74,9 @@ export interface Saisie {
   /** Palplanches (etape 16, T-P3b), en chaines ; lues seulement pour ce type. Beta vide : absent (1). */
   nomPalplanche: string; formePalplanche: string; WelPalplanche: string; WplPalplanche: string; AvPalplanche: string;
   classePalplanche: string; fyPalplanche: string; betaPalplanche: string;
+  /** Blindage en beton projete de la berlinoise (etape 16, T-P4), en chaines ; 'aucun' par defaut. eta vide : 1. */
+  blindage: string; epaisseurBlindage: string; fckBlindage: string; fykBlindage: string;
+  AsBlindage: string; enrobageBlindage: string; etaBlindage: string;
   largeurFouille: string; longueurFouille: string; poidsParoi: string;
   /** Calcul phase (lot F) : absents des fichiers anciens, ils y prennent leurs valeurs par defaut. */
   phasage: boolean; surexcavation: string; phases: SaisiePhase[];
@@ -92,6 +96,8 @@ export interface Calcul {
   pieu: PieuArme | null;
   /** Palplanche (etape 16, T-P3b), null sinon. */
   palplanche: DonneesPalplanche | null;
+  /** Blindage en beton projete de la berlinoise (etape 16, T-P4), null sinon. */
+  blindage: BlindageBeton | null;
   /** Seuil global lu (methode classique), null si desactivee. */
   global: number | null;
   /** Geometrie de Kranz de chaque appui, dans l'ordre de `donnees.appuis` ; null : pas de verification. */
@@ -135,6 +141,7 @@ export function saisieParDefaut(): Saisie {
     diametrePieux: '0,8', entraxePieux: '1,2', fckPieux: '30', fykPieux: '500',
     nBarresPieux: '12', phiBarresPieux: '25', enrobagePieux: '0,075', phiCadresPieux: '', pasCadresPieux: '',
     nomPalplanche: 'AZ 26', formePalplanche: 'Z', WelPalplanche: '', WplPalplanche: '', AvPalplanche: '', classePalplanche: '1', fyPalplanche: '355', betaPalplanche: '',
+    blindage: 'aucun', epaisseurBlindage: '0,15', fckBlindage: '30', fykBlindage: '500', AsBlindage: '500', enrobageBlindage: '0,03', etaBlindage: '1',
     largeurFouille: '', longueurFouille: '', poidsParoi: '',
     phasage: false, surexcavation: '0,5', phases: [],
     methodeClassique: false, FminSol: '1,6',
@@ -341,6 +348,37 @@ function lirePalplanche(s: Saisie): DonneesPalplanche | null {
   return p;
 }
 
+/**
+ * Blindage en beton projete de la berlinoise, null sinon. Il exige le profil de berlinoise (la portee
+ * entre ailes en depend). eta vide : 1. Les refus de donnees viennent du noyau, traduits par phrase().
+ */
+function lireBlindage(s: Saisie): BlindageBeton | null {
+  if (s.typeParoi !== 'berlinoise' || s.blindage !== 'beton-projete') return null;
+  if (vide(s.profilParoi)) throw new Refus(T('Le blindage en béton projeté demande le profilé de berlinoise.', 'The shotcrete lining requires the sheet-pile section.'));
+  const entraxe = entraxeProfils(s.entraxeProfils);
+  const b: BlindageBeton = {
+    epaisseur: nb(s.epaisseurBlindage, T('Épaisseur du blindage', 'Lining thickness')),
+    fck: nb(s.fckBlindage, T('fck du béton projeté', 'Shotcrete fck')),
+    fyk: nb(s.fykBlindage, T('fyk du treillis', 'Mesh fyk')),
+    As: nb(s.AsBlindage, T('Armatures du treillis, As', 'Mesh reinforcement, As')),
+    enrobage: nb(s.enrobageBlindage, T('Enrobage à l’axe du treillis', 'Mesh cover to axis')),
+    eta: vide(s.etaBlindage) ? 1 : nb(s.etaBlindage, T('Coefficient de voûte η', 'Arching factor η')),
+  };
+  try {
+    controlerBlindage(b);
+    porteeBlindage(s.profilParoi.trim(), entraxe);
+  } catch (e) {
+    throw new Refus(phrase(e instanceof Error ? e.message : String(e)));
+  }
+  return b;
+}
+
+/** Verification du blindage du calcul, null sans blindage. La portee vient du profil et de son entraxe. */
+export function verifierBlindageDuCalcul(c: Calcul, r: ResultatParoi): ResultatBlindage | null {
+  if (c.blindage === null || c.acier.paroi === null) return null;
+  return verifierBlindage(r, c.donnees.H, porteeBlindage(c.acier.paroi.profil, c.acier.paroi.entraxe), c.blindage);
+}
+
 function lireAcier(s: Saisie): DonneesAcier {
   const nuance = nuanceLue(s.nuance);
   const profil = (brut: string): { profil: string; nuance: typeof nuance } | null =>
@@ -413,7 +451,7 @@ export function lireSaisie(s: Saisie): Lecture {
       fouille: lireFouille(s),
       poidsParoi: lirePoids(s),
     };
-    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), pieu: lirePieu(s), palplanche: lirePalplanche(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true } };
+    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), pieu: lirePieu(s), palplanche: lirePalplanche(s), blindage: lireBlindage(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true } };
   } catch (e) {
     if (e instanceof Refus) return { ok: false, message: e.message };
     throw e;
@@ -484,7 +522,7 @@ export function calculDePhase(c: Calcul, p: Phase, finale: boolean): Calcul {
   const donnees = donneesDePhase(c.donnees, p);
   const indice = (nom: string): number => c.donnees.appuis.findIndex((a) => a.nom === nom);
   return {
-    saisie: c.saisie, donnees, phases: null, global: null, panneau: c.panneau, pieu: c.pieu, palplanche: c.palplanche,
+    saisie: c.saisie, donnees, phases: null, global: null, panneau: c.panneau, pieu: c.pieu, palplanche: c.palplanche, blindage: c.blindage,
     // Kranz et stabilite generale ne se verifient que sur le cas final : rien dans les phases
     // intermediaires.
     kranz: [],

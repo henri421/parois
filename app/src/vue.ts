@@ -3,6 +3,7 @@
 import { echapper, nombreAffiche, notationHtml, tauxAffiche, traduireSource, type BlocResultat, type LigneResultat, type VerificationNote } from 'aedificium-ui';
 import { verifierAcier, type ElementAcier } from '../../src/acier';
 import { verifierPanneau, type ResultatPanneau, type VerifPanneau } from '../../src/beton';
+import type { ResultatBlindage } from '../../src/blindage';
 import { verifierPieuArme, type ResultatPieuArme } from '../../src/pieux-secants';
 import { verifierPalplancheParoi, type ResultatPalplancheParoi } from '../../src/palplanches';
 import { verifierFond, type ResultatFond } from '../../src/fond';
@@ -11,7 +12,7 @@ import type { ResultatParoi } from '../../src/parois';
 import type { FacteurGlobal } from '../../src/global';
 import type { ResultatKranz } from '../../src/kranz';
 import type { ResultatStabiliteParoi } from '../../src/stabilite';
-import { calculDePhase, modeleBande, type Calcul, type Resultat, type Saisie } from './form';
+import { calculDePhase, modeleBande, verifierBlindageDuCalcul, type Calcul, type Resultat, type Saisie } from './form';
 import { phrase, T } from './textes';
 
 type Combi = Resultat['combinaisons'][number];
@@ -229,6 +230,19 @@ function cartesPanneau(p: ResultatPanneau): string {
   return h;
 }
 
+/**
+ * Cartes du blindage en beton projete : portee et pression, flexion sur la face fouille tendue (la
+ * poussee pousse le blindage vers la fouille), puis tranchant sans armatures.
+ */
+export function cartesBlindage(p: ResultatBlindage): string {
+  let h = `<div class="groupe">${T('Blindage en béton projeté, EN 1992-1-1', 'Shotcrete lining, EN 1992-1-1')}</div>`;
+  const corpsM = `${T('Portée', 'Span')} l = ${aff(p.portee, 2)} m${T(' ; ', '; ')}${sym('M_Ed')} = ${aff(p.MEd, 1)} kN·m/m${T(' ; ', '; ')}${sym('M_Rd')} = ${aff(p.MRd, 1)} kN·m/m.`;
+  h += carteTaux(`${T('Flexion', 'Bending')}, ${faceTendue('fouille')}`, '6.1', p.tauxM, corpsM, false, 'beton');
+  const corpsV = `${T('Pression', 'Pressure')} p = ${aff(p.pression, 1)} kPa${T(' ; ', '; ')}${sym('V_Ed')} = ${aff(p.VEd, 1)} kN/m${T(' ; ', '; ')}${sym('V_Rd,c')} = ${aff(p.VRd, 1)} kN/m.`;
+  h += carteTaux(T('Effort tranchant sans armatures', 'Shear without shear reinforcement'), '6.2.2', p.tauxV, corpsV, false, 'beton');
+  return h;
+}
+
 /** Cartes du pieu secant arme, par pieu : flexion (M_Ed, M_Rd), puis tranchant (avec cadres ou sans). */
 function cartesPieu(p: ResultatPieuArme): string {
   let h = `<div class="groupe">${T('Pieu armé, EN 1992-1-1', 'Reinforced secant pile, EN 1992-1-1')}</div>`;
@@ -302,6 +316,8 @@ export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlo
   if (c.panneau !== null) h += cartesPanneau(verifierPanneau(r, c.panneau));
   if (c.pieu !== null) h += cartesPieu(verifierPieuArme(r, c.pieu));
   if (c.palplanche) h += cartesPalplanche(verifierPalplancheParoi(r, c.palplanche));
+  const blindage = verifierBlindageDuCalcul(c, r);
+  if (blindage !== null) h += cartesBlindage(blindage);
   const fond = verifierFond(c.donnees, r);
   h += `<div class="groupe">${T('Fond de fouille et équilibre vertical', 'Excavation base and vertical equilibrium')}</div>`;
   if (fond.hyd !== null) {
@@ -362,6 +378,7 @@ export function verificationsDe(calcul: Calcul, r: ResultatParoi, fond: Resultat
   const pieu = calcul.pieu === null ? null : verifierPieuArme(r, calcul.pieu);
   const palplanche = calcul.palplanche ? verifierPalplancheParoi(r, calcul.palplanche) : null;
   const cl = clauses(r.generation);
+  const blindage = verifierBlindageDuCalcul(calcul, r);
   return [
     ...r.combinaisons.map((x) => ({
       nom: `Rotation, ${nomCombinaison(x.nom)}`,
@@ -369,6 +386,10 @@ export function verificationsDe(calcul: Calcul, r: ResultatParoi, fond: Resultat
       taux: x.mobilisation,
       ok: x.mobilisation <= 1,
     })),
+    ...(blindage === null ? [] : [
+      { nom: T('Blindage, flexion, face fouille tendue', 'Shotcrete lining, bending, excavation face in tension'), clause: 'EN 1992-1-1, 6.1', taux: blindage.tauxM, ok: blindage.tauxM <= 1 },
+      { nom: T('Blindage, tranchant sans armatures', 'Shotcrete lining, shear without links'), clause: 'EN 1992-1-1, 6.2.2', taux: blindage.tauxV, ok: blindage.tauxV <= 1 },
+    ]),
     ...(panneau === null ? [] : [
       ...panneau.flexion.map((f) => ({
         nom: T(`Panneau, flexion, face ${f.face === 'terre' ? 'terre' : 'fouille'} tendue`, `Panel, bending, ${f.face === 'terre' ? 'earth' : 'excavation'} face in tension`),

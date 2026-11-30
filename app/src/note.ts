@@ -3,13 +3,14 @@
 import { avertissement2eGeneration, avertissementAnnexeLu, nombreAffiche, tauxAffiche, type ElementNote, type LigneResultat, type NoteDeCalcul } from 'aedificium-ui';
 import { verifierAcier, type ElementAcier } from '../../src/acier';
 import { verifierPanneau, type ResultatPanneau } from '../../src/beton';
+import type { ResultatBlindage } from '../../src/blindage';
 import { verifierPieuArme, type ResultatPieuArme } from '../../src/pieux-secants';
 import { verifierPalplancheParoi, type ResultatPalplancheParoi } from '../../src/palplanches';
 import { verifierFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
 import type { ResultatParoi } from '../../src/parois';
 import { coupeEtDiagrammes, dessinPhasage } from './dessin';
-import { calculDePhase, verifierPhasage, type Calcul, type Resultat } from './form';
+import { calculDePhase, verifierBlindageDuCalcul, verifierPhasage, type Calcul, type Resultat } from './form';
 import { phrase, T } from './textes';
 import { aff, blocsResultat, faceTendue, verificationsDe, type Verif, sourceAffichee, entreesParSection, hypotheses, nature, nomCombinaison, titreAcier } from './vue';
 import { VERSION_OUTIL } from './version';
@@ -83,6 +84,18 @@ const tableauAcier = (elements: ElementAcier[]): ElementNote[] => (elements.leng
   lignes: elements.map((e) => [titreAcier(e), `${e.profil} ${e.nuance}`, aff(e.N, 1), aff(e.M, 1), aff(e.V, 1), aff(e.longueur, 2),
     e.taux === null ? '—' : tauxAffiche(e.taux)]),
 }]);
+
+/** Blindage en beton projete : portee et pression, flexion sur la face fouille tendue, tranchant sans armatures. */
+const tableauBlindage = (p: ResultatBlindage): ElementNote => ({
+  type: 'tableau',
+  titre: T('Blindage en béton projeté', 'Shotcrete lining'),
+  entetes: [T('Vérification', 'Check'), T('Sollicitation', 'Action'), T('Résistance', 'Resistance'), T('Taux', 'Ratio')],
+  lignes: [
+    [T('Portée entre ailes et pression', 'Span between flanges and pressure'), `l = ${aff(p.portee, 2)} m ; p = ${aff(p.pression, 1)} kPa`, '—', '—'],
+    [`${T('Flexion', 'Bending')}, ${faceTendue('fouille')}`, `${aff(p.MEd, 1)} kN·m/m`, `${aff(p.MRd, 1)} kN·m/m`, tauxAffiche(p.tauxM)],
+    [T('Effort tranchant sans armatures', 'Shear without shear reinforcement'), `${aff(p.VEd, 1)} kN/m`, `${aff(p.VRd, 1)} kN/m`, tauxAffiche(p.tauxV)],
+  ],
+});
 
 /** Panneau de paroi moulee : flexion par face tendue (M_Ed, M_Rd) et tranchant sans armatures. */
 const tableauPanneau = (p: ResultatPanneau): ElementNote => ({
@@ -169,6 +182,7 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
   const figure = coupeEtDiagrammes(calcul, r, { q: true, V: true, M: true, w: true, cotes: true, combinaison: r.gouvernant.combinaison });
   const acier = verifierAcier(calcul.donnees, r, calcul.acier);
   const panneau = calcul.panneau === null ? null : verifierPanneau(r, calcul.panneau);
+  const blindage = verifierBlindageDuCalcul(calcul, r);
   const pieu = calcul.pieu === null ? null : verifierPieuArme(r, calcul.pieu);
   const palplanche = calcul.palplanche ? verifierPalplancheParoi(r, calcul.palplanche) : null;
   const fond = verifierFond(calcul.donnees, r);
@@ -248,7 +262,7 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
         ...r.combinaisons.map((x) => bloc(`${T('Coefficients', 'Factors')}, ${nomCombinaison(x.nom)}`,
           x.coefficients.map((k) => ({ symbole: k.nom, libelle: sourceAffichee(k.source), valeur: nombreAffiche(k.valeur, 3) })))),
       ],
-      calculs: [...(ph === null ? tableaux(calcul, r) : [...ph.calculs, ...tableaux(calcul, r).slice(-1)]), ...tableauAcier(acier), ...(panneau === null ? [] : [tableauPanneau(panneau)]), ...(pieu === null ? [] : [tableauPieu(pieu)]), ...(palplanche === null ? [] : [tableauPalplanche(palplanche)]), ...blocsResultat(r).map((b): ElementNote => ({ type: 'bloc', bloc: b }))],
+      calculs: [...(ph === null ? tableaux(calcul, r) : [...ph.calculs, ...tableaux(calcul, r).slice(-1)]), ...tableauAcier(acier), ...(panneau === null ? [] : [tableauPanneau(panneau)]), ...(blindage === null ? [] : [tableauBlindage(blindage)]),...(pieu === null ? [] : [tableauPieu(pieu)]), ...(palplanche === null ? [] : [tableauPalplanche(palplanche)]), ...blocsResultat(r).map((b): ElementNote => ({ type: 'bloc', bloc: b }))],
     },
     verifications,
     avertissements: [...(lu ? [avertissementAnnexeLu()].filter((a) => a !== '') : []), ...(r.generation === 2 ? [avertissement2eGeneration()] : []), ...[...new Set([...r.alertes, ...(r.kranz ?? []).flatMap((k) => k.alertes), ...(r.stabilite ?? []).flatMap((s) => s.avertissements)])].map(phrase)],

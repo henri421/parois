@@ -10,6 +10,7 @@ import { verifierPanneau } from '../../src/beton';
 import { verifierFond } from '../../src/fond';
 import { verifierPieuArme } from '../../src/pieux-secants';
 import { verifierPalplancheParoi } from '../../src/palplanches';
+import { verifierBlindageDuCalcul } from './form';
 import { classeurParois, type EntreesClasseur } from '../../src/formules';
 import type { ResultatPhases } from '../../src/phases';
 import { calculDePhase, type Calcul, type Resultat } from './form';
@@ -28,11 +29,13 @@ export function entreesClasseur(calcul: Calcul, r: Resultat, phases: ResultatPha
       const c = calculDePhase(calcul, x.phase, i === n - 1);
       return { nom: x.phase.nom, d: c.donnees, r: x.resultat, fond: x.fond, acier: verifierAcier(c.donnees, x.resultat, c.acier) };
     });
+  const bli = verifierBlindageDuCalcul(calcul, r);
   return {
     cas, donneesAcier: calcul.acier, phasage: phases, global: r.global, kranz: r.kranz, geometriesKranz: calcul.kranz, stabilite: r.stabilite,
     panneau: calcul.panneau === null ? null : { donnees: calcul.panneau, resultat: verifierPanneau(r, calcul.panneau) },
     pieu: calcul.pieu === null ? null : { donnees: calcul.pieu, resultat: verifierPieuArme(r, calcul.pieu) },
     palplanche: calcul.palplanche === null ? null : { donnees: calcul.palplanche, resultat: verifierPalplancheParoi(r, calcul.palplanche) },
+    blindage: calcul.blindage === null || bli === null ? null : { donnees: calcul.blindage, resultat: bli },
   };
 }
 

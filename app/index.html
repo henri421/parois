@@ -35,6 +35,18 @@
             <div data-si-type="berlinoise">
               <label class="ligne"><span>Entraxe des profilés (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
             </div>
+            <div data-si-type="berlinoise">
+              <label class="ligne"><span>Blindage</span><select data-champ="blindage"><option value="aucun">Aucun</option><option value="beton-projete">Béton projeté</option></select></label>
+              <div data-si-blindage="beton-projete">
+                <label class="ligne"><span>Épaisseur du blindage (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurBlindage" /></label>
+                <label class="ligne"><span>Résistance caractéristique du béton projeté fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckBlindage" /></label>
+                <label class="ligne"><span>Limite d’élasticité du treillis fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykBlindage" /></label>
+                <label class="ligne"><span>Armatures du treillis, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsBlindage" /></label>
+                <label class="ligne"><span>Enrobage à l’axe du treillis côté fouille, a (m)</span><input type="text" inputmode="decimal" data-champ="enrobageBlindage" /></label>
+                <label class="ligne"><span>Coefficient de voûte η (0 à 1, vide : 1)</span><input type="text" inputmode="decimal" data-champ="etaBlindage" /></label>
+                <span class="source">Bande de 1 m entre ailes, portée = entraxe − largeur d’aile. Une nappe côté fouille (face tendue en travée). Pression : max de q entre 0 et H, multiplié par η. Pas d’armatures d’effort tranchant.</span>
+              </div>
+            </div>
             <div data-si-type="paroi-moulee">
               <label class="ligne"><span>Épaisseur du panneau (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurPanneau" /></label>
               <label class="ligne"><span>Résistance caractéristique du béton fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPanneau" /></label>

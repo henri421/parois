@@ -26,6 +26,16 @@ const EXACTES: Record<string, string> = {
     'Supported wall without redistribution: the actual pressure shifts towards the supports (D.8, 7.5.3.1).',
   'Déplacements : ligne élastique de la paroi, indicative ; l’équilibre limite ignore le phasage et la rigidité du sol (D.8).':
     'Displacements: elastic line of the wall, indicative; limit equilibrium ignores staging and ground stiffness (D.8).',
+  // Blindage en beton projete (src/blindage.ts).
+  'L’épaisseur du blindage doit être strictement positive (m).': 'The lining thickness must be strictly positive (m).',
+  'Le fck du béton projeté doit être strictement positif (MPa).': 'The shotcrete fck must be strictly positive (MPa).',
+  'Le fyk du treillis doit être strictement positif (MPa).': 'The mesh fyk must be strictly positive (MPa).',
+  'L’armature du blindage, As, doit être strictement positive (mm²/m).': 'The lining reinforcement, As, must be strictly positive (mm²/m).',
+  'L’enrobage à l’axe du treillis doit être strictement positif (m).': 'The mesh cover to axis must be strictly positive (m).',
+  'L’enrobage à l’axe du treillis doit rester inférieur à l’épaisseur du blindage (m).': 'The mesh cover to axis must remain below the lining thickness (m).',
+  'Le coefficient de voûte η doit être dans ]0 ; 1].': 'The arching factor η must be in ]0 ; 1].',
+  'La portée du blindage, entraxe moins largeur d’aile, doit être strictement positive (m).': 'The lining span, spacing minus flange width, must be strictly positive (m).',
+  'La portée du blindage doit être strictement positive (m).': 'The lining span must be strictly positive (m).',
   // Panneau de paroi moulee (src/beton.ts).
   'L’épaisseur du panneau doit être strictement positive (m).': 'The panel thickness must be strictly positive (m).',
   'Le fck du béton doit être strictement positif (MPa).': 'The concrete fck must be strictly positive (MPa).',

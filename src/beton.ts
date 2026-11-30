@@ -22,8 +22,7 @@
  * tranchants en kN par metre, aires en mm²/m (= mm² pour une largeur de 1000 mm), resistances en MPa.
  */
 
-import { createConcrete, createSteel, ec2Recommended, rectangularSection, shearWithoutLinks, verifyUniaxial, type NormProfile, type Section } from 'beton-ec2';
-import type { ResultatParoi } from './parois';
+import { createConcrete, createSteel, ec2Recommended, rectangularSection, shearWithoutLinks, verifyUniaxial, type NormProfile, type Section } from 'beton-ec2';import type { ResultatParoi } from './parois';
 
 export type TypeParoi = 'berlinoise' | 'paroi-moulee' | 'pieux-secants' | 'palplanches';
 
@@ -93,20 +92,53 @@ export function controlerPanneau(p: PanneauBeton): void {
   }
 }
 
+/** Une nappe d'armatures d'une bande : parement de reference, enrobage a l'axe (m), aire (mm²/m). */
+export interface BarreBande {
+  face: 'terre' | 'fouille';
+  enrobage: number;
+  As: number;
+}
+
+/** Bande de beton arme de 1 m de large, une ou plusieurs nappes, acier commun. */
+export interface BandeBeton {
+  /** Epaisseur (m). */
+  epaisseur: number;
+  fck: number;
+  fyk: number;
+  barres: BarreBande[];
+}
+
+/** Bande du panneau de paroi moulee : nappe terre puis nappe fouille, dans cet ordre. */
+export function bandeDuPanneau(p: PanneauBeton): BandeBeton {
+  return {
+    epaisseur: p.epaisseur,
+    fck: p.fck,
+    fyk: p.fyk,
+    barres: [
+      { face: 'terre', enrobage: p.aTerre, As: p.AsTerre },
+      { face: 'fouille', enrobage: p.aFouille, As: p.AsFouille },
+    ],
+  };
+}
+
 /**
- * Section rectangulaire du panneau (beton-ec2, rectangularSection). `fibreHauteFouille` : la fibre
- * superieure est le parement fouille ; sinon c'est le parement terre.
+ * Section rectangulaire de la bande (beton-ec2, rectangularSection). `fibreHauteFouille` : la fibre
+ * superieure est le parement fouille ; sinon c'est le parement terre. Une barre est comptee depuis
+ * son parement de reference : depuis la fibre superieure si c'en est le parement, sinon depuis le bas.
  */
-function sectionPanneau(p: PanneauBeton, profil: NormProfile, fibreHauteFouille: boolean): Section {
-  const h = p.epaisseur * MM_PAR_M;
-  const acier = createSteel(p.fyk, MODULE_ACIER_MPA, profil);
-  const barreTerre = { depthFromTop: fibreHauteFouille ? h - p.aTerre * MM_PAR_M : p.aTerre * MM_PAR_M, area: p.AsTerre, steel: acier };
-  const barreFouille = { depthFromTop: fibreHauteFouille ? p.aFouille * MM_PAR_M : h - p.aFouille * MM_PAR_M, area: p.AsFouille, steel: acier };
+export function sectionBande(b: BandeBeton, profil: NormProfile, fibreHauteFouille: boolean): Section {
+  const h = b.epaisseur * MM_PAR_M;
+  const acier = createSteel(b.fyk, MODULE_ACIER_MPA, profil);
+  const haut: BarreBande['face'] = fibreHauteFouille ? 'fouille' : 'terre';
   return rectangularSection({
     width: LARGEUR_MM,
     height: h,
-    concrete: createConcrete(p.fck, profil),
-    rebars: [barreTerre, barreFouille],
+    concrete: createConcrete(b.fck, profil),
+    rebars: b.barres.map((x) => ({
+      depthFromTop: x.face === haut ? x.enrobage * MM_PAR_M : h - x.enrobage * MM_PAR_M,
+      area: x.As,
+      steel: acier,
+    })),
   });
 }
 
@@ -114,15 +146,23 @@ function sectionPanneau(p: PanneauBeton, profil: NormProfile, fibreHauteFouille:
  * Moment resistant de la face tendue donnee, sous N = 0 (beton-ec2, verifyUniaxial, 6.1). Le
  * moment d'action passe a verifyUniaxial n'intervient pas dans son calcul : seul N est resolu.
  */
-function momentResistant(p: PanneauBeton, profil: NormProfile, faceTendue: 'terre' | 'fouille'): number {
+export function momentResistantBande(b: BandeBeton, profil: NormProfile, faceTendue: 'terre' | 'fouille'): number {
   // Face terre tendue : compression cote fouille, donc fibre superieure = fouille.
-  const section = sectionPanneau(p, profil, faceTendue === 'terre');
+  const section = sectionBande(b, profil, faceTendue === 'terre');
   const u = verifyUniaxial(section, { N: 0, M: 0 }, profil);
   return u.converged ? u.M_Rd : NaN;
 }
 
+/**
+ * Resistance sans armatures d'effort tranchant (6.2.2) de la bande, dans le sens de moment donne
+ * (shearGeometry : +1 = fibre superieure comprimee, traction en bas). Section a fibre superieure terre.
+ */
+export function vRdcBande(b: BandeBeton, profil: NormProfile, sensDuMoment: 1 | -1): number {
+  return shearWithoutLinks(sectionBande(b, profil, false), 0, profil, { sensDuMoment }).VRdc;
+}
+
 /** Taux MEd / MRd : 0 sans moment, infini si la resistance n'est pas calculable. */
-const taux = (effort: number, resistance: number): number => {
+export const taux = (effort: number, resistance: number): number => {
   if (effort === 0) return 0;
   return resistance > 0 ? effort / resistance : Infinity;
 };
@@ -146,8 +186,9 @@ export function verifierPanneau(r: ResultatParoi, p: PanneauBeton): ResultatPann
     for (const v of c.courbes.V) vMax = Math.max(vMax, Math.abs(v));
   }
 
-  const MRdTerre = momentResistant(p, profil, 'terre');
-  const MRdFouille = momentResistant(p, profil, 'fouille');
+  const bande = bandeDuPanneau(p);
+  const MRdTerre = momentResistantBande(bande, profil, 'terre');
+  const MRdFouille = momentResistantBande(bande, profil, 'fouille');
   const flexion: VerifPanneau[] = [
     { face: 'terre', MEd: mPositif, MRd: MRdTerre, tauxM: taux(mPositif, MRdTerre) },
     { face: 'fouille', MEd: mNegatif, MRd: MRdFouille, tauxM: taux(mNegatif, MRdFouille) },
@@ -155,11 +196,7 @@ export function verifierPanneau(r: ResultatParoi, p: PanneauBeton): ResultatPann
 
   // Tranchant : le plus petit V_Rd,c des deux sens de moment (shearGeometry : sens +1 = fibre
   // superieure comprimee, traction en bas). Section a fibre superieure terre.
-  const sectionTranchant = sectionPanneau(p, profil, false);
-  const VRdc = Math.min(
-    shearWithoutLinks(sectionTranchant, 0, profil, { sensDuMoment: 1 }).VRdc,
-    shearWithoutLinks(sectionTranchant, 0, profil, { sensDuMoment: -1 }).VRdc,
-  );
+  const VRdc = Math.min(vRdcBande(bande, profil, 1), vRdcBande(bande, profil, -1));
   const VEd = vMax;
   const tauxV = taux(VEd, VRdc);
 

@@ -17,6 +17,7 @@ import type { DonneesAcier, ElementAcier } from './acier';
 import type { PanneauBeton, ResultatPanneau } from './beton';
 import type { PieuArme, ResultatPieuArme } from './pieux-secants';
 import type { DonneesPalplanche, ResultatPalplancheParoi } from './palplanches';
+import type { BlindageBeton, ResultatBlindage } from './blindage';
 import type { ResultatFond } from './fond';
 import type { FacteurGlobal } from './global';
 import type { GeometrieKranz, ResultatKranz } from './kranz';
@@ -54,6 +55,8 @@ export interface EntreesClasseur {
   pieu?: { donnees: PieuArme; resultat: ResultatPieuArme } | null;
   /** Palplanches (etape 16, T-P3b) : caracteristiques saisies et resultat au calcul final ; null sinon. Absent : null. */
   palplanche?: { donnees: DonneesPalplanche; resultat: ResultatPalplancheParoi } | null;
+  /** Blindage en beton projete de la berlinoise (etape 16, T-P4) : donnees et resultat au calcul final ; null sinon. Absent : null. */
+  blindage?: { donnees: BlindageBeton; resultat: ResultatBlindage } | null;
 }
 
 /** Plus petit nombre de decimales (0 a 3) qui ecrit la valeur sans la deformer. */
@@ -184,6 +187,18 @@ function donneesDuClasseur(e: EntreesClasseur): GroupeXlsx<LigneDonneeXlsx>[] {
         donnee('Limite d’élasticité de l’acier', 'f_yk', p.fyk, 'MPa'),
         donnee('Enrobage côté terre', 'a_terre', p.aTerre, 'm'), donnee('Enrobage côté fouille', 'a_fouille', p.aFouille, 'm'),
         donnee('Armatures côté terre', 'A_s,terre', p.AsTerre, 'mm²/m'), donnee('Armatures côté fouille', 'A_s,fouille', p.AsFouille, 'mm²/m'),
+      ],
+    });
+  }
+  if (e.blindage) {
+    const b = e.blindage.donnees;
+    g.push({
+      titre: 'Blindage en béton projeté',
+      lignes: [
+        texte('Type de blindage', 'Béton projeté, une nappe côté fouille'),
+        donnee('Épaisseur du blindage', 'h', b.epaisseur, 'm'), donnee('Résistance du béton projeté', 'f_ck', b.fck, 'MPa'),
+        donnee('Limite d’élasticité du treillis', 'f_yk', b.fyk, 'MPa'), donnee('Armatures du treillis', 'A_s', b.As, 'mm²/m'),
+        donnee('Enrobage à l’axe, côté fouille', 'a', b.enrobage, 'm'), donnee('Coefficient de voûte', 'η', b.eta, '-'),
       ],
     });
   }
@@ -602,6 +617,29 @@ function structureDuClasseur(e: EntreesClasseur): Calcule {
     verifications.push({
       nom: 'Paroi moulée, tranchant sans armatures', sollicitation: 'pan_VEd', resistance: 'pan_VRdc', unite: 'kN/m',
       valeurSollicitation: v.VEd, valeurResistance: v.VRdc, clause: '6.2.2',
+    });
+  }
+  if (e.blindage) {
+    const v = e.blindage.resultat;
+    groupes.push({
+      titre: 'Blindage en béton projeté, panneau de 1 m',
+      lignes: lignes(
+        fige('Pression de calcul', 'p_d', 'bli_p', v.pression, 'kPa'),
+        fige('Moment de calcul, face fouille tendue', 'M_Ed', 'bli_MEd', v.MEd, 'kN·m/m', '6.1'),
+        fige('Moment résistant, face fouille tendue', 'M_Rd', 'bli_MRd', v.MRd, 'kN·m/m', '6.1'),
+        fige('Effort tranchant de calcul', 'V_Ed', 'bli_VEd', v.VEd, 'kN/m'),
+        fige('Résistance sans armatures d’effort tranchant', 'V_Rd,c', 'bli_VRd', v.VRd, 'kN/m', '6.2.2'),
+      ),
+    });
+    if (Number.isFinite(v.MRd)) {
+      verifications.push({
+        nom: 'Blindage en béton projeté, flexion, face fouille tendue', sollicitation: 'bli_MEd', resistance: 'bli_MRd', unite: 'kN·m/m',
+        valeurSollicitation: v.MEd, valeurResistance: v.MRd, clause: '6.1',
+      });
+    }
+    verifications.push({
+      nom: 'Blindage en béton projeté, tranchant sans armatures', sollicitation: 'bli_VEd', resistance: 'bli_VRd', unite: 'kN/m',
+      valeurSollicitation: v.VEd, valeurResistance: v.VRd, clause: '6.2.2',
     });
   }
   if (e.pieu) {
