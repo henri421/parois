@@ -4,6 +4,7 @@ import { avertissement2eGeneration, avertissementAnnexeLu, blocsEnTexte, definir
 import { coupeEtDiagrammes, dessinPhasage, kranzSvg, stabiliteSvg, type OptionsDessin } from './dessin';
 import { deltaPassifPropose, lireSaisie, longueurProposee, nouvelAppui, nouvelleCharge, phasesGenerees, relire, saisieParDefaut, serialiser, verifier, verifierPhasage, type Calcul, type Resultat, type Saisie } from './form';
 import type { ResultatPhases } from '../../src/phases';
+import { classeurDuCalcul, fichierExcel, TYPE_XLSX } from './excel';
 import { noteDuCalcul } from './note';
 import { appuisHtml, blocEntrees, blocsResultat, chargesHtml, couchesHtml, messageDErreur, nomCombinaison, phasesHtml, tableauPhasesHtml, verdictsHtml, verdictsPhasesHtml, voletsHtml } from './vue';
 import { T } from './textes';
@@ -310,6 +311,10 @@ document.addEventListener('click', (evenement) => {
     else ouvrirOuTelecharger('parois-note.html', noteDeCalculHtml(noteCalc, ''));
   } else if (action === 'exporter-coupe') {
     telecharger('parois-coupe.svg', svgAutonome(dessinCourant(e), ''), 'image/svg+xml;charset=utf-8');
+  } else if (action === 'exporter-excel') {
+    const classeur = classeurDuCalcul(e.calcul, e.resultat, e.phases, { ...cartouche(), titre: exige<HTMLElement>('header h1').textContent ?? 'parois' });
+    const f = fichierExcel(classeur, e.calcul.donnees.norme.generation);
+    telecharger(f.nom, f.octets, TYPE_XLSX);
   } else if (action === 'exporter-resultats') {
     const blocs = [{ titre: T('Données', 'Input'), lignes: blocEntrees(e.calcul), note: null }, ...blocsResultat(e.resultat)];
     telecharger('parois-resultats.csv', resultatsEnCsv(blocsEnTexte(blocs)), 'text/csv;charset=utf-8');

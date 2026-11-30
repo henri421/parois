@@ -117,6 +117,14 @@ function notePhasee(calcul: Calcul, rp: ResultatPhases) {
   return { tableauPhases, calculs: [...calculs, enveloppe], verifications, figure };
 }
 
+/** Normes du calcul, pour le cartouche de la note et du classeur. */
+export function normeDuCalcul(d: Calcul['donnees']): string {
+  return d.norme.generation === 2
+    ? 'EN 1997-3:2025, EN 1990:2023'
+    : d.norme.profil === 'anb' ? 'EN 1997-1:2004, NBN EN 1997-1 ANB:2022'
+      : d.norme.profil1g !== undefined ? 'EN 1997-1:2004, ILNAS-EN 1997-1/AN-LU:2020' : 'EN 1997-1:2004';
+}
+
 export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: string; element: string; date: string }) {
   const d = calcul.donnees;
   const e = entreesParSection(calcul);
@@ -151,10 +159,7 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
     });
   }
   const nf = (v: number | null): string => (v === null ? 'auto' : nombreAffiche(v, 3));
-  const norme = d.norme.generation === 2
-    ? 'EN 1997-3:2025, EN 1990:2023'
-    : d.norme.profil === 'anb' ? 'EN 1997-1:2004, NBN EN 1997-1 ANB:2022'
-      : d.norme.profil1g !== undefined ? 'EN 1997-1:2004, ILNAS-EN 1997-1/AN-LU:2020' : 'EN 1997-1:2004';
+  const norme = normeDuCalcul(d);
   const lu = d.norme.generation === 1 && d.norme.profil === 'recommande' && d.norme.profil1g !== undefined;
   const rigide = T('rigide', 'rigid');
   return {

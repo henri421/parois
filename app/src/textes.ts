@@ -73,3 +73,93 @@ export function phrase(s: string): string {
   if (t === pointDecimal(s)) for (const [m, r] of MOTS) t = t.replace(m, r as string);
   return t;
 }
+
+// --- Classeur Excel (`src/formules.ts`) : groupes, grandeurs, donnees de texte, verifications ---
+
+const EXACTES_CLASSEUR: Record<string, string> = {
+  // Groupes.
+  'Paroi': 'Wall', 'Choix de calcul': 'Calculation choices', 'Eau': 'Water', 'Acier': 'Steel',
+  'Fond de fouille et équilibre vertical': 'Excavation base and vertical equilibrium', 'Méthode classique': 'Classical method',
+  'Synthèse': 'Summary', 'Soulèvement hydraulique': 'Hydraulic heave', 'Enveloppe des phases': 'Envelope of the phases',
+  'Coefficient global (méthode classique)': 'Global factor (classical method)',
+  'Déplacement w, caractéristique': 'Displacement w, characteristic',
+  // Donnees.
+  'Hauteur retenue': 'Retained height', 'Longueur de la paroi': 'Wall length', 'Rigidité en flexion': 'Bending stiffness', 'Rigidité axiale': 'Axial stiffness',
+  'Épaisseur': 'Thickness', 'Poids volumique': 'Unit weight', 'Poids volumique saturé': 'Saturated unit weight', 'Angle de frottement': 'Friction angle',
+  'Cohésion': 'Cohesion', 'k_tan δ actif': 'k_tan δ active', 'k_tan δ passif': 'k_tan δ passive', 'K_a imposé': 'Imposed K_a', 'K_p imposé': 'Imposed K_p',
+  'Degré d’encastrement du pied': 'Degree of toe fixity', 'Part de K_0 côté terre': 'Share of K_0 on the retained side', 'Redistribution': 'Redistribution',
+  'Nappe côté terre': 'Water table, retained side', 'Nappe côté fouille': 'Water table, excavation side', 'Écoulement autour du pied': 'Flow around the toe',
+  'Type': 'Type', 'Nature': 'Nature', 'Intensité': 'Intensity', 'Distance au parement': 'Distance to the wall face', 'Largeur de la bande': 'Strip width',
+  'Modèle': 'Model', 'Effort horizontal': 'Horizontal force', 'Profondeur': 'Depth', 'Moment': 'Moment', 'Pression en haut': 'Pressure at the top',
+  'Pression en bas': 'Pressure at the bottom', 'Profondeur du haut': 'Depth of the top', 'Profondeur du bas': 'Depth of the bottom', 'Niveau': 'Level',
+  'Inclinaison sous l’horizontale': 'Inclination below the horizontal', 'Entraxe': 'Spacing', 'Raideur': 'Stiffness', 'Raideur axiale': 'Axial stiffness',
+  'Longueur de l’appui': 'Support length', 'Effort imposé': 'Imposed force', 'Lierne': 'Waler',
+  'Entraxe des profilés de berlinoise': 'Spacing of the soldier piles', 'Fond de fouille': 'Excavation level', 'Appuis en place': 'Supports in place',
+  'Coefficient': 'Factor', 'Largeur de la fouille': 'Excavation width', 'Longueur de la fouille': 'Excavation length', 'Poids de la paroi': 'Wall weight',
+  'Longueur libre': 'Free length', 'Longueur scellée': 'Bonded length', 'Coefficient global requis': 'Required global factor',
+  // Valeurs de texte.
+  'Répartie': 'Uniform', 'Bande': 'Strip', 'Force': 'Force', 'Pression imposée': 'Imposed pressure', 'permanente': 'permanent', 'variable': 'variable',
+  'coin de poussée': 'earth-pressure wedge', 'Boussinesq doublée': 'Boussinesq doubled', 'Boussinesq': 'Boussinesq', 'tirant': 'anchor', 'buton': 'strut',
+  'rigide': 'rigid', 'continue': 'continuous', 'sur deux appuis': 'over two supports', 'oui': 'yes', 'non': 'no', 'aucun (console)': 'none (cantilever)',
+  'aucune': 'none', 'rectangle': 'rectangle', 'triangle, maximum en haut': 'triangle, maximum at the top', 'triangle, maximum à mi-hauteur': 'triangle, maximum at mid-height',
+  'triangle, maximum en bas': 'triangle, maximum at the bottom', 'trapèze': 'trapezium', 'polygone libre': 'custom',
+  // Calcul.
+  'Part de butée mobilisée': 'Share of passive resistance mobilised', 'Fiche minimale': 'Minimum embedment', 'Moment maximal': 'Maximum moment',
+  'Effort tranchant maximal': 'Maximum shear force', 'Effort normal maximal': 'Maximum axial force',
+  'Part de butée mobilisée, combinaison gouvernante': 'Share of passive resistance mobilised, governing combination',
+  'Moment de calcul, enveloppe': 'Design moment, envelope', 'Effort tranchant de calcul, enveloppe': 'Design shear force, envelope',
+  'Déplacement maximal, indicatif': 'Maximum displacement, indicative', 'Effort normal de calcul': 'Design axial force', 'Moment de calcul': 'Design moment',
+  'Effort tranchant de calcul': 'Design shear force', 'Longueur de flambement et de déversement': 'Buckling and lateral-torsional buckling length',
+  'Taux de la vérification de l’élément': 'Ratio of the member check', 'Gradient moyen dans la colonne': 'Mean gradient in the column',
+  'Surpression au pied côté fouille': 'Excess pressure at the toe, excavation side', 'Contrainte effective verticale au pied': 'Vertical effective stress at the toe',
+  'Action déstabilisatrice': 'Destabilising action', 'Résistance': 'Resistance', 'Coefficient de Bjerrum et Eide': 'Bjerrum and Eide coefficient',
+  'Cohésion non drainée de calcul': 'Design undrained cohesion', 'Coefficient partiel de résistance': 'Partial resistance factor', 'Action': 'Action',
+  'Composante verticale de la butée, vers le haut': 'Vertical component of passive resistance, upwards', 'Composantes verticales des appuis': 'Vertical components of the supports',
+  'Composante verticale de la poussée': 'Vertical component of active pressure', 'Forces vers le bas': 'Downward forces', 'Force nette à reprendre en pied': 'Net force to be taken at the toe',
+  'Longueur requise (fond + fiche minimale)': 'Required length (level + minimum embedment)', 'Moment maximal des phases': 'Maximum moment of the phases',
+  'Effort tranchant maximal des phases': 'Maximum shear of the phases', 'Part de butée mobilisée, phase déterminante': 'Share of passive resistance mobilised, governing phase',
+  'Coefficient global de sécurité': 'Global safety factor',
+  'Pied théorique de la paroi': 'Theoretical toe of the wall', 'Inclinaison de la ligne profonde': 'Inclination of the deep slip line',
+  'Poids du bloc d’ancrage': 'Weight of the anchor block', 'Poussée active sur la paroi': 'Active pressure on the wall', 'Poussée active sur l’écran fictif': 'Active pressure on the fictitious screen',
+  'Réaction sur la ligne profonde': 'Reaction on the deep slip line', 'Force d’ancrage possible': 'Possible anchor force', 'Effort de calcul du tirant': 'Design force of the anchor',
+  'Résistance de calcul': 'Design resistance',
+  'Abscisse du centre du cercle': 'Abscissa of the circle centre', 'Ordonnée du centre du cercle': 'Ordinate of the circle centre', 'Rayon du cercle': 'Circle radius',
+  'Coefficient de sécurité du cercle': 'Safety factor of the circle',
+  // Clauses.
+  'EN 1997-3:2025, 7.6.3 et D.8': 'EN 1997-3:2025, 7.6.3 and D.8', 'Bishop, cercle sous le pied': 'Bishop, circle below the toe',
+};
+
+/** Nom de combinaison francais (celui de `nomCombinaison`) en anglais. */
+const combinaisonEn = (c: string): string => c.replace('effets × γ_E', 'effects × γ_E').replace('résistance γ_Re', 'resistance γ_Re');
+/** « Profilés de berlinoise », « Buton B1 », « Lierne L1 » en anglais. */
+const acierEn = (t: string): string => t.replace(/^Profilés de berlinoise/, 'Soldier piles').replace(/^Buton /, 'Strut ').replace(/^Lierne /, 'Waler ');
+
+const REGLES_CLASSEUR: RegleDePhrase[] = [
+  [/^(Phase \d+ · )(.+)$/, (_m, p, reste) => p + phraseClasseur(reste)],
+  [/^Couche (\d+) : (.+)$/, 'Layer $1: $2'],
+  [/^Charge (\d+)$/, 'Load $1'],
+  [/^Appui (.+)$/, 'Support $1'],
+  [/^Kranz, appui (.+)$/, 'Kranz, support $1'],
+  [/^Kranz(, | · )(.+)$/, (_m, s, reste) => `Kranz${s}${combinaisonEn(reste)}`],
+  [/^Coefficients, (.+)$/, (_m, c) => `Factors, ${combinaisonEn(c)}`],
+  [/^Efforts, (.+)$/, (_m, c) => `Forces, ${combinaisonEn(c)}`],
+  [/^(Profilés de berlinoise|Buton .+|Lierne .+), (.+)$/, (_m, t, p) => `${acierEn(t)}, ${p}`],
+  [/^Soulèvement du fond(, | · )(.+)$/, (_m, s, c) => `Basal heave${s}${combinaisonEn(c)}`],
+  [/^Équilibre vertical(, | · )(.+)$/, (_m, s, c) => `Vertical equilibrium${s}${combinaisonEn(c)}`],
+  [/^Rotation, (.+)$/, (_m, c) => `Rotation, ${combinaisonEn(c)}`],
+  [/^Stabilité générale(, | · )(.+)$/, (_m, s, c) => `Overall stability${s}${combinaisonEn(c)}`],
+  [/^Diagramme ([qVMN]), (.+)$/, (_m, g, c) => `Diagram ${g}, ${combinaisonEn(c)}`],
+  [/^Réaction horizontale (.+)$/, 'Horizontal reaction $1'],
+  [/^Effort axial par appui, réaction maximale (.+)$/, 'Axial force per support, maximum reaction $1'],
+  [/^Effort axial par appui (.+)$/, 'Axial force per support $1'],
+  [/^Moment de la lierne (.+)$/, 'Waler moment $1'],
+  [/^Réaction maximale (.+)$/, 'Maximum reaction $1'],
+];
+
+const traduireClasseur = traducteur(EXACTES_CLASSEUR, REGLES_CLASSEUR);
+
+/** Libelle du classeur Excel dans la langue courante ; le reste passe par `phrase` (sources des coefficients). */
+export function phraseClasseur(s: string): string {
+  const t = traduireClasseur(s);
+  return t === pointDecimal(s) ? phrase(s) : t;
+}
