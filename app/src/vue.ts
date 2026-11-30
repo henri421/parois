@@ -87,18 +87,36 @@ const retirer = (liste: string, i: number): string =>
 const titreItem = (liste: string, i: number, nom: string): string =>
   `<div class="item-tete"><input type="text" class="nom" aria-label="${T('Nom', 'Name')}" data-liste="${liste}" data-i="${i}" data-sous="nom" value="${echapper(nom)}">${retirer(liste, i)}</div>`;
 
-export const couchesHtml = (s: Saisie): string => s.couches.map((c, i) =>
-  `<div class="item">${titreItem('couches', i, c.nom)}` +
-  champ(T('Épaisseur (m)', 'Thickness (m)'), 'couches', i, 'h', c.h) +
-  champ('γ (kN/m³)', 'couches', i, 'gamma', c.gamma) +
-  champ(`${sym('γ_sat')} (kN/m³)`, 'couches', i, 'gammaSat', c.gammaSat) +
-  champ(T('φ′ (°), 0 si non drainé', 'φ′ (°), 0 if undrained'), 'couches', i, 'phi', c.phi) +
-  champ(`${T('c′ ou', 'c′ or')} ${sym('c_u')} (kPa)`, 'couches', i, 'c', c.c) +
-  champ(`${sym('k_tan δ')} ${T('actif', 'active')}`, 'couches', i, 'kDeltaA', c.kDeltaA) +
-  champ(`${sym('k_tan δ')} ${T('passif', 'passive')}`, 'couches', i, 'kDeltaP', c.kDeltaP) +
-  champ(`${sym('K_a')} ${T('imposé (horizontal)', 'imposed (horizontal)')}`, 'couches', i, 'Ka', c.Ka, 'auto') +
-  champ(`${sym('K_p')} ${T('imposé (horizontal)', 'imposed (horizontal)')}`, 'couches', i, 'Kp', c.Kp, 'auto') +
-  '</div>').join('');
+/** Cellule de saisie du tableau des couches : memes attributs que champ(), libelle porte par l'en-tete de ligne. */
+const cellule = (libelle: string, i: number, sous: string, valeur: string, indice = '', texte = false): string =>
+  `<td><input type="text"${texte ? '' : ' inputmode="decimal"'} aria-label="${echapper(libelle)}" data-liste="couches" data-i="${i}" data-sous="${sous}" value="${echapper(valeur)}" placeholder="${indice}"></td>`;
+
+/**
+ * Couches de sol en tableau : une colonne par couche (de haut en bas, de gauche a droite), une ligne par
+ * parametre ; nom et bouton − en tete de colonne. La colonne de saisie est etroite : une ligne par couche
+ * demanderait dix colonnes et un defilement permanent.
+ */
+export const couchesHtml = (s: Saisie): string => {
+  type Ligne = [string, string, keyof Saisie['couches'][number], string];
+  const lignes: Ligne[] = [
+    [T('h (m)', 'h (m)'), T('Épaisseur', 'Thickness'), 'h', ''],
+    ['γ (kN/m³)', 'γ', 'gamma', ''],
+    [`${sym('γ_sat')} (kN/m³)`, 'γ sat', 'gammaSat', ''],
+    ['φ′ (°)', 'φ′', 'phi', ''],
+    [`c′ / ${sym('c_u')} (kPa)`, T('c′ ou c u', 'c′ or c u'), 'c', ''],
+    [`${sym('k_tan δ')} ${T('act.', 'act.')}`, T('k tan δ actif', 'k tan δ active'), 'kDeltaA', ''],
+    [`${sym('k_tan δ')} ${T('pass.', 'pass.')}`, T('k tan δ passif', 'k tan δ passive'), 'kDeltaP', ''],
+    [`${sym('K_a')} ${T('imposé', 'imposed')}`, T('K a imposé', 'imposed K a'), 'Ka', 'auto'],
+    [`${sym('K_p')} ${T('imposé', 'imposed')}`, T('K p imposé', 'imposed K p'), 'Kp', 'auto'],
+  ];
+  const plusieurs = s.couches.length > 1;
+  const tete = `<thead><tr><th scope="col">${T('Couche', 'Layer')}</th>${s.couches.map((c, i) =>
+    `<th scope="col"><div class="tete-couche"><input type="text" class="nom" aria-label="${T('Nom de la couche', 'Layer name')} ${i + 1}" data-liste="couches" data-i="${i}" data-sous="nom" value="${echapper(c.nom)}" title="${echapper(c.nom)}"></div></th>`).join('')}</tr></thead>`;
+  const corps = lignes.map(([libelle, court, cle, indice]) =>
+    `<tr><th scope="row">${libelle}</th>${s.couches.map((c, i) => cellule(`${court}, ${c.nom}`, i, cle, String(c[cle] ?? ''), indice)).join('')}</tr>`).join('') +
+    (plusieurs ? `<tr class="retraits"><th scope="row">${T('Retirer', 'Remove')}</th>${s.couches.map((_, i) => `<td>${retirer('couches', i)}</td>`).join('')}</tr>` : '');
+  return `<div class="tableau-defilant"><table class="tableau-couches">${tete}<tbody>${corps}</tbody></table></div>`;
+};
 
 export const appuisHtml = (s: Saisie): string => (s.appuis.length === 0
   ? `<p class="source">${T('Aucun appui : console, pied encastré à 100 %.', 'No support: cantilever, toe 100 % fixed.')}</p>`

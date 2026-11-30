@@ -96,3 +96,14 @@ tr.enveloppe td { font-weight: 600; border-top: 2px solid var(--bordure); }
 /* Stabilite generale du site (Bishop, cercle sous le pied) */
 .cercle-glissement { stroke: #4a4a4a; stroke-width: 1.4; fill: none; stroke-dasharray: 6 3; }
 .paroi { stroke: #1a1a1a; stroke-width: 4; fill: none; }
+
+/* Couches de sol en tableau : une colonne par couche, defilement horizontal au-dela de quatre couches. */
+.tableau-defilant { overflow-x: auto; margin: .3rem 0; }
+.tableau-couches { border-collapse: collapse; font-size: .85rem; }
+.tableau-couches th { font-weight: 500; text-align: left; padding: .2rem .3rem .2rem 0; border-bottom: 1px solid var(--bordure-douce); line-height: 1.2; }
+.tableau-couches thead th { font-weight: 600; vertical-align: bottom; }
+.tableau-couches td { padding: .15rem .1rem; border-bottom: 1px solid var(--bordure-douce); }
+.tableau-couches td input { width: 3.3rem; box-sizing: border-box; text-align: right; }
+.tete-couche { display: flex; gap: .2rem; align-items: center; }
+.tete-couche input.nom { width: 3.3rem; min-width: 0; box-sizing: border-box; font-weight: 600; }
+.tableau-couches tr.retraits td { text-align: center; border-bottom: none; }
