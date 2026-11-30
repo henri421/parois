@@ -2,13 +2,14 @@
 
 import { avertissement2eGeneration, avertissementAnnexeLu, nombreAffiche, tauxAffiche, type ElementNote, type LigneResultat, type NoteDeCalcul } from 'aedificium-ui';
 import { verifierAcier, type ElementAcier } from '../../src/acier';
+import { verifierPanneau, type ResultatPanneau } from '../../src/beton';
 import { verifierFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
 import type { ResultatParoi } from '../../src/parois';
 import { coupeEtDiagrammes, dessinPhasage } from './dessin';
 import { calculDePhase, verifierPhasage, type Calcul, type Resultat } from './form';
 import { phrase, T } from './textes';
-import { aff, blocsResultat, verificationsDe, type Verif, sourceAffichee, entreesParSection, hypotheses, nature, nomCombinaison, titreAcier } from './vue';
+import { aff, blocsResultat, faceTendue, verificationsDe, type Verif, sourceAffichee, entreesParSection, hypotheses, nature, nomCombinaison, titreAcier } from './vue';
 import { VERSION_OUTIL } from './version';
 
 const bloc = (titre: string, lignes: LigneResultat[]): ElementNote => ({ type: 'bloc', bloc: { titre, lignes, note: null } });
@@ -81,6 +82,17 @@ const tableauAcier = (elements: ElementAcier[]): ElementNote[] => (elements.leng
     e.taux === null ? '—' : tauxAffiche(e.taux)]),
 }]);
 
+/** Panneau de paroi moulee : flexion par face tendue (M_Ed, M_Rd) et tranchant sans armatures. */
+const tableauPanneau = (p: ResultatPanneau): ElementNote => ({
+  type: 'tableau',
+  titre: T('Panneau de paroi moulée', 'Cast-in-place wall panel'),
+  entetes: [T('Vérification', 'Check'), T('Sollicitation', 'Action'), T('Résistance', 'Resistance'), T('Taux', 'Ratio')],
+  lignes: [
+    ...p.flexion.map((f) => [`${T('Flexion', 'Bending')}, ${faceTendue(f.face)}`, `${aff(f.MEd, 1)} kN·m/m`, `${aff(f.MRd, 1)} kN·m/m`, tauxAffiche(f.tauxM)]),
+    [T('Effort tranchant sans armatures', 'Shear without shear reinforcement'), `${aff(p.VEd, 1)} kN/m`, `${aff(p.VRdc, 1)} kN/m`, tauxAffiche(p.tauxV)],
+  ],
+});
+
 const nomsAppuis = (l: string[]): string => (l.length === 0 ? T('aucun (console)', 'none (cantilever)') : l.join(', '));
 
 /** Elements propres au calcul phase : tableau des phases, calculs par phase et enveloppe. */
@@ -130,6 +142,7 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
   const e = entreesParSection(calcul);
   const figure = coupeEtDiagrammes(calcul, r, { q: true, V: true, M: true, w: true, cotes: true, combinaison: r.gouvernant.combinaison });
   const acier = verifierAcier(calcul.donnees, r, calcul.acier);
+  const panneau = calcul.panneau === null ? null : verifierPanneau(r, calcul.panneau);
   const fond = verifierFond(calcul.donnees, r);
   const rp = verifierPhasage(calcul);
   const ph = rp === null ? null : notePhasee(calcul, rp);
@@ -207,7 +220,7 @@ export function noteDuCalcul(calcul: Calcul, r: Resultat, cartouche: { projet: s
         ...r.combinaisons.map((x) => bloc(`${T('Coefficients', 'Factors')}, ${nomCombinaison(x.nom)}`,
           x.coefficients.map((k) => ({ symbole: k.nom, libelle: sourceAffichee(k.source), valeur: nombreAffiche(k.valeur, 3) })))),
       ],
-      calculs: [...(ph === null ? tableaux(calcul, r) : [...ph.calculs, ...tableaux(calcul, r).slice(-1)]), ...tableauAcier(acier), ...blocsResultat(r).map((b): ElementNote => ({ type: 'bloc', bloc: b }))],
+      calculs: [...(ph === null ? tableaux(calcul, r) : [...ph.calculs, ...tableaux(calcul, r).slice(-1)]), ...tableauAcier(acier), ...(panneau === null ? [] : [tableauPanneau(panneau)]), ...blocsResultat(r).map((b): ElementNote => ({ type: 'bloc', bloc: b }))],
     },
     verifications,
     avertissements: [...(lu ? [avertissementAnnexeLu()].filter((a) => a !== '') : []), ...(r.generation === 2 ? [avertissement2eGeneration()] : []), ...[...new Set([...r.alertes, ...(r.kranz ?? []).flatMap((k) => k.alertes), ...(r.stabilite ?? []).flatMap((s) => s.avertissements)])].map(phrase)],

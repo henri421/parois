@@ -26,6 +26,15 @@ const EXACTES: Record<string, string> = {
     'Supported wall without redistribution: the actual pressure shifts towards the supports (D.8, 7.5.3.1).',
   'Déplacements : ligne élastique de la paroi, indicative ; l’équilibre limite ignore le phasage et la rigidité du sol (D.8).':
     'Displacements: elastic line of the wall, indicative; limit equilibrium ignores staging and ground stiffness (D.8).',
+  // Panneau de paroi moulee (src/beton.ts).
+  'L’épaisseur du panneau doit être strictement positive (m).': 'The panel thickness must be strictly positive (m).',
+  'Le fck du béton doit être strictement positif (MPa).': 'The concrete fck must be strictly positive (MPa).',
+  'Le fyk de l’acier doit être strictement positif (MPa).': 'The steel fyk must be strictly positive (MPa).',
+  'L’enrobage côté terre, aTerre, doit être strictement positif (m).': 'The cover on the earth side, aTerre, must be strictly positive (m).',
+  'L’enrobage côté fouille, aFouille, doit être strictement positif (m).': 'The cover on the excavation side, aFouille, must be strictly positive (m).',
+  'L’armature de la face terre, AsTerre, doit être strictement positive (mm²/m).': 'The reinforcement on the earth face, AsTerre, must be strictly positive (mm²/m).',
+  'L’armature de la face fouille, AsFouille, doit être strictement positive (mm²/m).': 'The reinforcement on the excavation face, AsFouille, must be strictly positive (mm²/m).',
+  'aTerre + aFouille doit rester inférieur à l’épaisseur du panneau (m).': 'aTerre + aFouille must remain below the panel thickness (m).',
 };
 
 const REGLES: RegleDePhrase[] = [

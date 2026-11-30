@@ -27,9 +27,24 @@
             <label class="ligne"><span>Total length L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
             <label class="ligne"><span>Stiffness EI (kN·m²/m)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
             <label class="ligne"><span>Stiffness EA (kN/m)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
-            <label class="ligne"><span>Soldier pile section</span><input type="text" data-champ="profilParoi" placeholder="none" /></label>
+            <label class="ligne"><span>Wall type</span><select data-champ="typeParoi"><option value="berlinoise">Soldier-pile wall</option><option value="paroi-moulee">Cast-in-place wall panel (reinforced concrete)</option></select></label>
+            <div data-si-type="berlinoise">
+              <label class="ligne"><span>Soldier pile section</span><input type="text" data-champ="profilParoi" placeholder="none" /></label>
+            </div>
             <label class="ligne"><span>Steel grade</span><select data-champ="nuance"><option value="S235">S235</option><option value="S275">S275</option><option value="S355">S355</option><option value="S420">S420</option><option value="S460">S460</option></select></label>
-            <label class="ligne"><span>Pile spacing (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
+            <div data-si-type="berlinoise">
+              <label class="ligne"><span>Pile spacing (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
+            </div>
+            <div data-si-type="paroi-moulee">
+              <label class="ligne"><span>Panel thickness (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurPanneau" /></label>
+              <label class="ligne"><span>Concrete characteristic strength fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPanneau" /></label>
+              <label class="ligne"><span>Steel yield strength fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPanneau" /></label>
+              <label class="ligne"><span>Cover, earth side, a (m)</span><input type="text" inputmode="decimal" data-champ="aTerrePanneau" /></label>
+              <label class="ligne"><span>Cover, excavation side, a (m)</span><input type="text" inputmode="decimal" data-champ="aFouillePanneau" /></label>
+              <label class="ligne"><span>Reinforcement, earth side, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsTerrePanneau" /></label>
+              <label class="ligne"><span>Reinforcement, excavation side, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsFouillePanneau" /></label>
+              <span class="source">1 m panel. Positive moment: earth face in tension; negative moment: excavation face in tension. No shear reinforcement.</span>
+            </div>
             <label class="ligne"><span>Toe fixity (%)</span><input type="text" inputmode="decimal" data-champ="degre" /></label>
             <span class="source">0 %: free toe. 100 %: fixed toe, embedment increased by 20 %.</span>
             <label class="ligne"><span>Excavation width B (m)</span><input type="text" inputmode="decimal" data-champ="largeurFouille" placeholder="not given" /></label>

@@ -2,6 +2,7 @@
 
 import { echapper, nombreAffiche, notationHtml, tauxAffiche, traduireSource, type BlocResultat, type LigneResultat, type VerificationNote } from 'aedificium-ui';
 import { verifierAcier, type ElementAcier } from '../../src/acier';
+import { verifierPanneau, type ResultatPanneau, type VerifPanneau } from '../../src/beton';
 import { verifierFond, type ResultatFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
 import type { ResultatParoi } from '../../src/parois';
@@ -176,7 +177,7 @@ export function phasesHtml(s: Saisie): string {
 // Verdicts
 // -------------------------------------------------------------------------------------------------
 
-type Verification = 'rotation' | 'acier' | 'hyd' | 'fond' | 'vertical' | 'global' | 'kranz' | 'stabilite';
+type Verification = 'rotation' | 'acier' | 'beton' | 'hyd' | 'fond' | 'vertical' | 'global' | 'kranz' | 'stabilite';
 
 function carteTaux(titre: string, clause: string, taux: number, corps: string, gouvernant: boolean, verification: Verification = 'rotation'): string {
   const classe = Number.isFinite(taux) && taux <= 1 ? 'ok' : 'refus';
@@ -209,6 +210,22 @@ const corpsAcier = (e: ElementAcier): string => {
   const nombres = `${echapper(e.profil)} ${e.nuance}${T(' : ', ': ')}N = ${aff(e.N, 1)} kN${T(' ; ', '; ')}M = ${aff(e.M, 1)} kN·m${T(' ; ', '; ')}V = ${aff(e.V, 1)} kN${T(' ; ', '; ')}L = ${aff(e.longueur, 2)} m.`;
   return erreur === '' ? nombres : `${nombres} ${erreur}`;
 };
+
+/** Libelle d'une face tendue du panneau de paroi moulee. */
+export const faceTendue = (f: VerifPanneau['face']): string => (f === 'terre'
+  ? T('face terre tendue', 'earth face in tension') : T('face fouille tendue', 'excavation face in tension'));
+
+/** Cartes du panneau de paroi moulee : flexion pour chaque face tendue, puis tranchant sans armatures. */
+function cartesPanneau(p: ResultatPanneau): string {
+  let h = `<div class="groupe">${T('Panneau de paroi moulée, EN 1992-1-1', 'Cast-in-place wall panel, EN 1992-1-1')}</div>`;
+  for (const f of p.flexion) {
+    const corps = `${sym('M_Ed')} = ${aff(f.MEd, 1)} kN·m/m${T(' ; ', '; ')}${sym('M_Rd')} = ${aff(f.MRd, 1)} kN·m/m.`;
+    h += carteTaux(`${T('Flexion', 'Bending')}, ${faceTendue(f.face)}`, '6.1', f.tauxM, corps, false, 'beton');
+  }
+  const corps = `${sym('V_Ed')} = ${aff(p.VEd, 1)} kN/m${T(' ; ', '; ')}${sym('V_Rd,c')} = ${aff(p.VRdc, 1)} kN/m.`;
+  h += carteTaux(T('Effort tranchant sans armatures', 'Shear without shear reinforcement'), '6.2.2', p.tauxV, corps, false, 'beton');
+  return h;
+}
 
 export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlobal | null; kranz?: ResultatKranz[]; stabilite?: ResultatStabiliteParoi[] | null }): string {
   const cl = clauses(r.generation);
@@ -254,6 +271,7 @@ export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlo
     h += `<div class="groupe">${T('Acier, EN 1993-1-1', 'Steel, EN 1993-1-1')}</div>`;
     for (const e of elementsAcier) h += carteTaux(titreAcier(e), '6.2, 6.3', e.taux === null ? Infinity : e.taux, corpsAcier(e), false, 'acier');
   }
+  if (c.panneau !== null) h += cartesPanneau(verifierPanneau(r, c.panneau));
   const fond = verifierFond(c.donnees, r);
   h += `<div class="groupe">${T('Fond de fouille et équilibre vertical', 'Excavation base and vertical equilibrium')}</div>`;
   if (fond.hyd !== null) {
@@ -310,6 +328,7 @@ export type Verif = VerificationNote & { taux: number };
 /** Verifications d'un calcul (une phase ou la configuration finale), noms prefixes. */
 export function verificationsDe(calcul: Calcul, r: ResultatParoi, fond: ResultatFond, prefixe: string): Verif[] {
   const acier = verifierAcier(calcul.donnees, r, calcul.acier);
+  const panneau = calcul.panneau === null ? null : verifierPanneau(r, calcul.panneau);
   const cl = clauses(r.generation);
   return [
     ...r.combinaisons.map((x) => ({
@@ -318,6 +337,20 @@ export function verificationsDe(calcul: Calcul, r: ResultatParoi, fond: Resultat
       taux: x.mobilisation,
       ok: x.mobilisation <= 1,
     })),
+    ...(panneau === null ? [] : [
+      ...panneau.flexion.map((f) => ({
+        nom: T(`Panneau, flexion, face ${f.face === 'terre' ? 'terre' : 'fouille'} tendue`, `Panel, bending, ${f.face === 'terre' ? 'earth' : 'excavation'} face in tension`),
+        clause: 'EN 1992-1-1, 6.1',
+        taux: f.tauxM,
+        ok: f.tauxM <= 1,
+      })),
+      {
+        nom: T('Panneau, tranchant sans armatures', 'Panel, shear without links'),
+        clause: 'EN 1992-1-1, 6.2.2',
+        taux: panneau.tauxV,
+        ok: panneau.tauxV <= 1,
+      },
+    ]),
     ...acier.map((x) => ({
       nom: `${titreAcier(x)}, ${x.profil} ${x.nuance}`,
       clause: 'EN 1993-1-1, 6.2 ; 6.3',

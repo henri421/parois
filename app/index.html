@@ -27,9 +27,24 @@
             <label class="ligne"><span>Longueur totale L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
             <label class="ligne"><span>Rigidité EI (kN·m²/m)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
             <label class="ligne"><span>Rigidité EA (kN/m)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
-            <label class="ligne"><span>Profilé de berlinoise</span><input type="text" data-champ="profilParoi" placeholder="aucun" /></label>
+            <label class="ligne"><span>Type de paroi</span><select data-champ="typeParoi"><option value="berlinoise">Berlinoise</option><option value="paroi-moulee">Paroi moulée (panneau en béton armé)</option></select></label>
+            <div data-si-type="berlinoise">
+              <label class="ligne"><span>Profilé de berlinoise</span><input type="text" data-champ="profilParoi" placeholder="aucun" /></label>
+            </div>
             <label class="ligne"><span>Nuance d’acier</span><select data-champ="nuance"><option value="S235">S235</option><option value="S275">S275</option><option value="S355">S355</option><option value="S420">S420</option><option value="S460">S460</option></select></label>
-            <label class="ligne"><span>Entraxe des profilés (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
+            <div data-si-type="berlinoise">
+              <label class="ligne"><span>Entraxe des profilés (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
+            </div>
+            <div data-si-type="paroi-moulee">
+              <label class="ligne"><span>Épaisseur du panneau (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurPanneau" /></label>
+              <label class="ligne"><span>Résistance caractéristique du béton fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPanneau" /></label>
+              <label class="ligne"><span>Limite d’élasticité de l’acier fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPanneau" /></label>
+              <label class="ligne"><span>Enrobage côté terre, a (m)</span><input type="text" inputmode="decimal" data-champ="aTerrePanneau" /></label>
+              <label class="ligne"><span>Enrobage côté fouille, a (m)</span><input type="text" inputmode="decimal" data-champ="aFouillePanneau" /></label>
+              <label class="ligne"><span>Armatures côté terre, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsTerrePanneau" /></label>
+              <label class="ligne"><span>Armatures côté fouille, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsFouillePanneau" /></label>
+              <span class="source">Panneau de 1 m. Moment positif : face terre tendue ; moment négatif : face fouille tendue. Pas d’armatures d’effort tranchant.</span>
+            </div>
             <label class="ligne"><span>Encastrement du pied (%)</span><input type="text" inputmode="decimal" data-champ="degre" /></label>
             <span class="source">0 % : pied libre. 100 % : pied encastré, fiche majorée de 20 %.</span>
             <label class="ligne"><span>Largeur de fouille B (m)</span><input type="text" inputmode="decimal" data-champ="largeurFouille" placeholder="non saisie" /></label>

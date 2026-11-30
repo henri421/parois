@@ -82,7 +82,7 @@ function ajusterAffichage(): void {
     bandeauLu.textContent = avertissementAnnexeLu();
     bandeauLu.hidden = saisie.generation !== '1re' || saisie.profil !== 'lu' || bandeauLu.textContent === '';
   }
-  const conditions: [string, string][] = [['data-si-generation', saisie.generation], ['data-si-profil', saisie.profil], ['data-si-forme', saisie.forme]];
+  const conditions: [string, string][] = [['data-si-generation', saisie.generation], ['data-si-profil', saisie.profil], ['data-si-forme', saisie.forme], ['data-si-type', saisie.typeParoi]];
   for (const [attribut, valeur] of conditions) {
     for (const z of formulaire.querySelectorAll<HTMLElement>(`[${attribut}]`)) z.hidden = !(z.getAttribute(attribut) ?? '').split(' ').includes(valeur);
   }
