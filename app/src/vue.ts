@@ -3,6 +3,7 @@
 import { echapper, nombreAffiche, notationHtml, tauxAffiche, traduireSource, type BlocResultat, type LigneResultat, type VerificationNote } from 'aedificium-ui';
 import { verifierAcier, type ElementAcier } from '../../src/acier';
 import { verifierPanneau, type ResultatPanneau, type VerifPanneau } from '../../src/beton';
+import { verifierPieuArme, type ResultatPieuArme } from '../../src/pieux-secants';
 import { verifierFond, type ResultatFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
 import type { ResultatParoi } from '../../src/parois';
@@ -227,6 +228,18 @@ function cartesPanneau(p: ResultatPanneau): string {
   return h;
 }
 
+/** Cartes du pieu secant arme, par pieu : flexion (M_Ed, M_Rd), puis tranchant (avec cadres ou sans). */
+function cartesPieu(p: ResultatPieuArme): string {
+  let h = `<div class="groupe">${T('Pieu armé, EN 1992-1-1', 'Reinforced secant pile, EN 1992-1-1')}</div>`;
+  const corpsM = `${sym('M_Ed')} = ${aff(p.MEd, 1)} kN·m${T(' ; ', '; ')}${sym('M_Rd')} = ${aff(p.MRd, 1)} kN·m.`;
+  h += carteTaux(T('Flexion par pieu', 'Bending per pile'), '6.1', p.tauxM, corpsM, false, 'beton');
+  const corpsV = `${sym('V_Ed')} = ${aff(p.VEd, 1)} kN${T(' ; ', '; ')}${sym('V_Rd')} = ${aff(p.VRd, 1)} kN.`;
+  h += p.avecCadres
+    ? carteTaux(T('Effort tranchant par pieu, avec cadres', 'Shear per pile, with links'), '6.2.3', p.tauxV, corpsV, false, 'beton')
+    : carteTaux(T('Effort tranchant par pieu, sans armatures', 'Shear per pile, without shear reinforcement'), '6.2.2', p.tauxV, corpsV, false, 'beton');
+  return h;
+}
+
 export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlobal | null; kranz?: ResultatKranz[]; stabilite?: ResultatStabiliteParoi[] | null }): string {
   const cl = clauses(r.generation);
   const kranz = r.kranz ?? [];
@@ -272,6 +285,7 @@ export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlo
     for (const e of elementsAcier) h += carteTaux(titreAcier(e), '6.2, 6.3', e.taux === null ? Infinity : e.taux, corpsAcier(e), false, 'acier');
   }
   if (c.panneau !== null) h += cartesPanneau(verifierPanneau(r, c.panneau));
+  if (c.pieu !== null) h += cartesPieu(verifierPieuArme(r, c.pieu));
   const fond = verifierFond(c.donnees, r);
   h += `<div class="groupe">${T('Fond de fouille et équilibre vertical', 'Excavation base and vertical equilibrium')}</div>`;
   if (fond.hyd !== null) {
@@ -329,6 +343,7 @@ export type Verif = VerificationNote & { taux: number };
 export function verificationsDe(calcul: Calcul, r: ResultatParoi, fond: ResultatFond, prefixe: string): Verif[] {
   const acier = verifierAcier(calcul.donnees, r, calcul.acier);
   const panneau = calcul.panneau === null ? null : verifierPanneau(r, calcul.panneau);
+  const pieu = calcul.pieu === null ? null : verifierPieuArme(r, calcul.pieu);
   const cl = clauses(r.generation);
   return [
     ...r.combinaisons.map((x) => ({
@@ -350,6 +365,10 @@ export function verificationsDe(calcul: Calcul, r: ResultatParoi, fond: Resultat
         taux: panneau.tauxV,
         ok: panneau.tauxV <= 1,
       },
+    ]),
+    ...(pieu === null ? [] : [
+      { nom: T('Pieu armé, flexion', 'Reinforced pile, bending'), clause: 'EN 1992-1-1, 6.1', taux: pieu.tauxM, ok: pieu.tauxM <= 1 },
+      { nom: T('Pieu armé, tranchant', 'Reinforced pile, shear'), clause: pieu.avecCadres ? 'EN 1992-1-1, 6.2.3' : 'EN 1992-1-1, 6.2.2', taux: pieu.tauxV, ok: pieu.tauxV <= 1 },
     ]),
     ...acier.map((x) => ({
       nom: `${titreAcier(x)}, ${x.profil} ${x.nuance}`,

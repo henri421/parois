@@ -18,6 +18,7 @@ import {
 } from '../../src/parois';
 import type { DonneesAcier } from '../../src/acier';
 import { controlerPanneau, type PanneauBeton } from '../../src/beton';
+import { controlerPieuArme, type PieuArme } from '../../src/pieux-secants';
 import { donneesDePhase, phasesAutomatiques, verifierPhases, type Phase, type ResultatPhases } from '../../src/phases';
 import { verifierParoi as calculParoi } from '../../src/parois';
 import { facteurGlobal, type FacteurGlobal } from '../../src/global';
@@ -65,6 +66,9 @@ export interface Saisie {
   /** Panneau de paroi moulee (etape 16), en chaines ; lu seulement pour ce type. */
   epaisseurPanneau: string; fckPanneau: string; fykPanneau: string;
   aTerrePanneau: string; aFouillePanneau: string; AsTerrePanneau: string; AsFouillePanneau: string;
+  /** Pieux secants armes (etape 16, T-P2), en chaines ; lus seulement pour ce type. Cadres vides : sans cadres. */
+  diametrePieux: string; entraxePieux: string; fckPieux: string; fykPieux: string;
+  nBarresPieux: string; phiBarresPieux: string; enrobagePieux: string; phiCadresPieux: string; pasCadresPieux: string;
   largeurFouille: string; longueurFouille: string; poidsParoi: string;
   /** Calcul phase (lot F) : absents des fichiers anciens, ils y prennent leurs valeurs par defaut. */
   phasage: boolean; surexcavation: string; phases: SaisiePhase[];
@@ -80,6 +84,8 @@ export interface Calcul {
   phases: Phase[] | null;
   /** Panneau de paroi moulee (etape 16), null pour la berlinoise. */
   panneau: PanneauBeton | null;
+  /** Pieu secant arme (etape 16, T-P2), null sinon. */
+  pieu: PieuArme | null;
   /** Seuil global lu (methode classique), null si desactivee. */
   global: number | null;
   /** Geometrie de Kranz de chaque appui, dans l'ordre de `donnees.appuis` ; null : pas de verification. */
@@ -120,6 +126,8 @@ export function saisieParDefaut(): Saisie {
     profilParoi: '', nuance: 'S235', entraxeProfils: '2,5',
     typeParoi: 'berlinoise', epaisseurPanneau: '0,6', fckPanneau: '30', fykPanneau: '500',
     aTerrePanneau: '0,06', aFouillePanneau: '0,06', AsTerrePanneau: '1500', AsFouillePanneau: '1500',
+    diametrePieux: '0,8', entraxePieux: '1,2', fckPieux: '30', fykPieux: '500',
+    nBarresPieux: '12', phiBarresPieux: '25', enrobagePieux: '0,075', phiCadresPieux: '', pasCadresPieux: '',
     largeurFouille: '', longueurFouille: '', poidsParoi: '',
     phasage: false, surexcavation: '0,5', phases: [],
     methodeClassique: false, FminSol: '1,6',
@@ -272,13 +280,42 @@ function lirePanneau(s: Saisie): PanneauBeton | null {
   return p;
 }
 
+/**
+ * Pieu secant arme, null pour les autres types. Nombres lus ici ; les refus de donnees viennent du
+ * noyau (controlerPieuArme), traduits par phrase(). Cadres : deux champs vides, ou les deux renseignes.
+ */
+function lirePieu(s: Saisie): PieuArme | null {
+  if (s.typeParoi !== 'pieux-secants') return null;
+  const n = (brut: string, champ: string) => nb(brut, champ);
+  const cadresVides = vide(s.phiCadresPieux) && vide(s.pasCadresPieux);
+  if (!cadresVides && (vide(s.phiCadresPieux) || vide(s.pasCadresPieux))) {
+    throw new Refus(T('Les cadres : le diamètre et le pas doivent être saisis ensemble, ou laissés tous deux vides.', 'Links: the diameter and the spacing must be entered together, or both left empty.'));
+  }
+  const p: PieuArme = {
+    diametre: n(s.diametrePieux, T('Diamètre du pieu', 'Pile diameter')),
+    entraxe: n(s.entraxePieux, T('Entraxe des pieux armés', 'Spacing of reinforced piles')),
+    fck: n(s.fckPieux, T('fck du béton', 'Concrete fck')),
+    fyk: n(s.fykPieux, T('fyk de l’acier', 'Steel fyk')),
+    nBarres: n(s.nBarresPieux, T('Nombre de barres', 'Number of bars')),
+    phiBarre: n(s.phiBarresPieux, T('Diamètre des barres', 'Bar diameter')),
+    enrobage: n(s.enrobagePieux, T('Enrobage à l’axe des barres', 'Cover to bar axis')),
+    cadres: cadresVides ? null : { phi: n(s.phiCadresPieux, T('Diamètre des cadres', 'Link diameter')), pas: n(s.pasCadresPieux, T('Pas des cadres', 'Link spacing')) },
+  };
+  try {
+    controlerPieuArme(p);
+  } catch (e) {
+    throw new Refus(phrase(e instanceof Error ? e.message : String(e)));
+  }
+  return p;
+}
+
 function lireAcier(s: Saisie): DonneesAcier {
   const nuance = nuanceLue(s.nuance);
   const profil = (brut: string): { profil: string; nuance: typeof nuance } | null =>
     (vide(brut) ? null : { profil: brut.trim(), nuance });
-  // Le panneau de beton remplace le profil de berlinoise ; les butons et liernes restent en acier.
+  // Le panneau ou le pieu de beton remplace le profil de berlinoise ; les butons et liernes restent en acier.
   return {
-    paroi: vide(s.profilParoi) || s.typeParoi === 'paroi-moulee' ? null : { profil: s.profilParoi.trim(), nuance, entraxe: entraxeProfils(s.entraxeProfils) },
+    paroi: vide(s.profilParoi) || s.typeParoi !== 'berlinoise' ? null : { profil: s.profilParoi.trim(), nuance, entraxe: entraxeProfils(s.entraxeProfils) },
     butons: s.appuis.map((a) => profil(a.profilButon)),
     liernes: s.appuis.map((a) => profil(a.profilLierne)),
   };
@@ -344,7 +381,7 @@ export function lireSaisie(s: Saisie): Lecture {
       fouille: lireFouille(s),
       poidsParoi: lirePoids(s),
     };
-    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true } };
+    return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), pieu: lirePieu(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true } };
   } catch (e) {
     if (e instanceof Refus) return { ok: false, message: e.message };
     throw e;
@@ -415,7 +452,7 @@ export function calculDePhase(c: Calcul, p: Phase, finale: boolean): Calcul {
   const donnees = donneesDePhase(c.donnees, p);
   const indice = (nom: string): number => c.donnees.appuis.findIndex((a) => a.nom === nom);
   return {
-    saisie: c.saisie, donnees, phases: null, global: null, panneau: c.panneau,
+    saisie: c.saisie, donnees, phases: null, global: null, panneau: c.panneau, pieu: c.pieu,
     // Kranz et stabilite generale ne se verifient que sur le cas final : rien dans les phases
     // intermediaires.
     kranz: [],

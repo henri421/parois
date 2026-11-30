@@ -35,6 +35,16 @@ const EXACTES: Record<string, string> = {
   'L’armature de la face terre, AsTerre, doit être strictement positive (mm²/m).': 'The reinforcement on the earth face, AsTerre, must be strictly positive (mm²/m).',
   'L’armature de la face fouille, AsFouille, doit être strictement positive (mm²/m).': 'The reinforcement on the excavation face, AsFouille, must be strictly positive (mm²/m).',
   'aTerre + aFouille doit rester inférieur à l’épaisseur du panneau (m).': 'aTerre + aFouille must remain below the panel thickness (m).',
+  // Pieux secants armes (src/pieux-secants.ts).
+  'Le diamètre du pieu doit être strictement positif (m).': 'The pile diameter must be strictly positive (m).',
+  'L’entraxe des pieux armés doit être strictement positif (m).': 'The spacing of the reinforced piles must be strictly positive (m).',
+  'La cage doit comporter au moins 4 barres (nombre entier).': 'The cage must have at least 4 bars (whole number).',
+  'Le diamètre des barres doit être strictement positif (mm).': 'The bar diameter must be strictly positive (mm).',
+  'L’enrobage à l’axe des barres doit être strictement positif (m).': 'The cover to the bar axis must be strictly positive (m).',
+  'L’enrobage à l’axe des barres doit rester inférieur au rayon du pieu : la cage sortirait du pieu (m).':
+    'The cover to the bar axis must stay below the pile radius: the cage would fall outside the pile (m).',
+  'Le diamètre des cadres doit être strictement positif (mm).': 'The link diameter must be strictly positive (mm).',
+  'Le pas des cadres doit être strictement positif (m).': 'The link spacing must be strictly positive (m).',
 };
 
 const REGLES: RegleDePhrase[] = [
@@ -134,6 +144,25 @@ const EXACTES_CLASSEUR: Record<string, string> = {
   'Résistance de calcul': 'Design resistance',
   'Abscisse du centre du cercle': 'Abscissa of the circle centre', 'Ordonnée du centre du cercle': 'Ordinate of the circle centre', 'Rayon du cercle': 'Circle radius',
   'Coefficient de sécurité du cercle': 'Safety factor of the circle',
+  // Paroi moulee et pieux secants armes (src/formules.ts, structureDuClasseur et donnees).
+  'Paroi moulée': 'Cast-in-place wall', 'Type de paroi': 'Wall type', 'Pieux sécants armés': 'Reinforced secant piles',
+  'Paroi moulée, panneau de 1 m': 'Cast-in-place wall, 1 m panel', 'Épaisseur du panneau': 'Panel thickness', 'Résistance du béton': 'Concrete strength',
+  'Limite d’élasticité de l’acier': 'Steel yield strength', 'Enrobage côté terre': 'Cover, earth side', 'Enrobage côté fouille': 'Cover, excavation side',
+  'Armatures côté terre': 'Reinforcement, earth side', 'Armatures côté fouille': 'Reinforcement, excavation side',
+  'Moment de calcul, face terre tendue': 'Design moment, earth face in tension', 'Moment de calcul, face fouille tendue': 'Design moment, excavation face in tension',
+  'Moment résistant, face terre tendue': 'Resistance moment, earth face in tension', 'Moment résistant, face fouille tendue': 'Resistance moment, excavation face in tension',
+  'Résistance sans armatures d’effort tranchant': 'Shear resistance without shear reinforcement',
+  'Paroi moulée, flexion, face terre tendue': 'Cast-in-place wall, bending, earth face in tension',
+  'Paroi moulée, flexion, face fouille tendue': 'Cast-in-place wall, bending, excavation face in tension',
+  'Paroi moulée, tranchant sans armatures': 'Cast-in-place wall, shear without links',
+  'Pieu armé, par pieu': 'Reinforced pile, per pile', 'Diamètre du pieu': 'Pile diameter', 'Entraxe des pieux armés': 'Spacing of reinforced piles',
+  'Nombre de barres': 'Number of bars', 'Diamètre des barres': 'Bar diameter', 'Enrobage à l’axe des barres': 'Cover to bar axis',
+  'Cadres': 'Links', 'aucun': 'none', 'Diamètre des cadres': 'Link diameter', 'Pas des cadres': 'Link spacing',
+  'Moment de calcul par pieu': 'Design moment per pile', 'Moment résistant du pieu': 'Resistance moment of the pile',
+  'Aire d’armatures longitudinales du pieu': 'Longitudinal reinforcement area of the pile', 'Effort tranchant de calcul par pieu': 'Design shear force per pile',
+  'Résistance au tranchant du pieu, avec cadres': 'Shear resistance of the pile, with links',
+  'Résistance au tranchant du pieu, sans armatures': 'Shear resistance of the pile, without shear reinforcement',
+  'Pieu armé, flexion': 'Reinforced pile, bending', 'Pieu armé, tranchant': 'Reinforced pile, shear',
   // Clauses.
   'EN 1997-3:2025, 7.6.3 et D.8': 'EN 1997-3:2025, 7.6.3 and D.8', 'Bishop, cercle sous le pied': 'Bishop, circle below the toe',
 };

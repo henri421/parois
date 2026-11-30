@@ -27,7 +27,7 @@
             <label class="ligne"><span>Longueur totale L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
             <label class="ligne"><span>Rigidité EI (kN·m²/m)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
             <label class="ligne"><span>Rigidité EA (kN/m)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
-            <label class="ligne"><span>Type de paroi</span><select data-champ="typeParoi"><option value="berlinoise">Berlinoise</option><option value="paroi-moulee">Paroi moulée (panneau en béton armé)</option></select></label>
+            <label class="ligne"><span>Type de paroi</span><select data-champ="typeParoi"><option value="berlinoise">Berlinoise</option><option value="paroi-moulee">Paroi moulée (panneau en béton armé)</option><option value="pieux-secants">Pieux sécants armés</option></select></label>
             <div data-si-type="berlinoise">
               <label class="ligne"><span>Profilé de berlinoise</span><input type="text" data-champ="profilParoi" placeholder="aucun" /></label>
             </div>
@@ -44,6 +44,18 @@
               <label class="ligne"><span>Armatures côté terre, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsTerrePanneau" /></label>
               <label class="ligne"><span>Armatures côté fouille, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsFouillePanneau" /></label>
               <span class="source">Panneau de 1 m. Moment positif : face terre tendue ; moment négatif : face fouille tendue. Pas d’armatures d’effort tranchant.</span>
+            </div>
+            <div data-si-type="pieux-secants">
+              <label class="ligne"><span>Diamètre du pieu D (m)</span><input type="text" inputmode="decimal" data-champ="diametrePieux" /></label>
+              <label class="ligne"><span>Entraxe des pieux armés (m)</span><input type="text" inputmode="decimal" data-champ="entraxePieux" /></label>
+              <label class="ligne"><span>Résistance caractéristique du béton fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPieux" /></label>
+              <label class="ligne"><span>Limite d’élasticité de l’acier fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPieux" /></label>
+              <label class="ligne"><span>Nombre de barres de la cage</span><input type="text" inputmode="numeric" data-champ="nBarresPieux" /></label>
+              <label class="ligne"><span>Diamètre des barres φ (mm)</span><input type="text" inputmode="decimal" data-champ="phiBarresPieux" /></label>
+              <label class="ligne"><span>Enrobage à l’axe des barres c (m)</span><input type="text" inputmode="decimal" data-champ="enrobagePieux" /></label>
+              <label class="ligne"><span>Cadres, diamètre φ<sub>w</sub> (mm), facultatif</span><input type="text" inputmode="decimal" data-champ="phiCadresPieux" /></label>
+              <label class="ligne"><span>Cadres, pas s (m), facultatif</span><input type="text" inputmode="decimal" data-champ="pasCadresPieux" /></label>
+              <span class="source">M et V par pieu : valeurs par mètre de paroi × entraxe des pieux armés. Sans cadres, V<sub>Rd,c</sub> seul. Les pieux non armés n’ont aucun rôle dans ce calcul.</span>
             </div>
             <label class="ligne"><span>Encastrement du pied (%)</span><input type="text" inputmode="decimal" data-champ="degre" /></label>
             <span class="source">0 % : pied libre. 100 % : pied encastré, fiche majorée de 20 %.</span>

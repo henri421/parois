@@ -14,6 +14,8 @@
 
 import type { CartoucheXlsx, ClasseurCalcul, GroupeXlsx, LigneCalculXlsx, LigneDonneeXlsx, VerificationXlsx } from 'aedificium-ui';
 import type { DonneesAcier, ElementAcier } from './acier';
+import type { PanneauBeton, ResultatPanneau } from './beton';
+import type { PieuArme, ResultatPieuArme } from './pieux-secants';
 import type { ResultatFond } from './fond';
 import type { FacteurGlobal } from './global';
 import type { GeometrieKranz, ResultatKranz } from './kranz';
@@ -45,6 +47,10 @@ export interface EntreesClasseur {
   geometriesKranz: (GeometrieKranz | null)[];
   /** Stabilite generale du calcul final ; null si non demandee. */
   stabilite: ResultatStabiliteParoi[] | null;
+  /** Paroi moulee (etape 16) : donnees du panneau et resultat au calcul final ; null sinon. Absent : null. */
+  panneau?: { donnees: PanneauBeton; resultat: ResultatPanneau } | null;
+  /** Pieux secants armes (etape 16, T-P2) : donnees et resultat au calcul final ; null sinon. Absent : null. */
+  pieu?: { donnees: PieuArme; resultat: ResultatPieuArme } | null;
 }
 
 /** Plus petit nombre de decimales (0 a 3) qui ecrit la valeur sans la deformer. */
@@ -165,6 +171,33 @@ function donneesDuClasseur(e: EntreesClasseur): GroupeXlsx<LigneDonneeXlsx>[] {
       ],
     })),
   ];
+  if (e.panneau) {
+    const p = e.panneau.donnees;
+    g.push({
+      titre: 'Paroi moulée',
+      lignes: [
+        texte('Type de paroi', 'Paroi moulée'),
+        donnee('Épaisseur du panneau', 'h', p.epaisseur, 'm'), donnee('Résistance du béton', 'f_ck', p.fck, 'MPa'),
+        donnee('Limite d’élasticité de l’acier', 'f_yk', p.fyk, 'MPa'),
+        donnee('Enrobage côté terre', 'a_terre', p.aTerre, 'm'), donnee('Enrobage côté fouille', 'a_fouille', p.aFouille, 'm'),
+        donnee('Armatures côté terre', 'A_s,terre', p.AsTerre, 'mm²/m'), donnee('Armatures côté fouille', 'A_s,fouille', p.AsFouille, 'mm²/m'),
+      ],
+    });
+  }
+  if (e.pieu) {
+    const p = e.pieu.donnees;
+    g.push({
+      titre: 'Pieux sécants armés',
+      lignes: [
+        texte('Type de paroi', 'Pieux sécants armés'),
+        donnee('Diamètre du pieu', 'D', p.diametre, 'm'), donnee('Entraxe des pieux armés', 'e_a', p.entraxe, 'm'),
+        donnee('Résistance du béton', 'f_ck', p.fck, 'MPa'), donnee('Limite d’élasticité de l’acier', 'f_yk', p.fyk, 'MPa'),
+        donnee('Nombre de barres', 'n', p.nBarres, '-', undefined, undefined, 0), donnee('Diamètre des barres', 'φ', p.phiBarre, 'mm'),
+        donnee('Enrobage à l’axe des barres', 'c', p.enrobage, 'm'),
+        ...(p.cadres === null ? [texte('Cadres', 'aucun')] : [donnee('Diamètre des cadres', 'φ_w', p.cadres.phi, 'mm'), donnee('Pas des cadres', 's', p.cadres.pas, 'm')]),
+      ],
+    });
+  }
   const fouille = d.fouille;
   const dimensions = [
     ...(fouille?.B != null ? [donnee('Largeur de la fouille', 'B', fouille.B, 'm')] : []),
@@ -516,5 +549,67 @@ export function classeurParois(e: EntreesClasseur, cartouche: CartoucheXlsx): Cl
   const st = stabiliteDuClasseur(e, finale);
   calcul.push(...st.groupes);
   verifications.push(...st.verifications);
+  const structure = structureDuClasseur(e);
+  calcul.push(...structure.groupes);
+  verifications.push(...structure.verifications);
   return { cartouche, donnees: donneesDuClasseur(e), calcul, verifications };
+}
+
+/**
+ * Paroi moulee et pieux secants armes (etape 16) : efforts et resistances du noyau en valeurs figees,
+ * verifications comparant sollicitation et resistance par leurs noms. Calcul final seulement.
+ */
+function structureDuClasseur(e: EntreesClasseur): Calcule {
+  const groupes: GroupeXlsx<LigneCalculXlsx>[] = [];
+  const verifications: VerificationXlsx[] = [];
+  if (e.panneau) {
+    const v = e.panneau.resultat;
+    groupes.push({
+      titre: 'Paroi moulée, panneau de 1 m',
+      lignes: lignes(
+        ...v.flexion.flatMap((f) => [
+          fige(`Moment de calcul, face ${f.face} tendue`, 'M_Ed', `pan_MEd_${f.face}`, f.MEd, 'kN·m/m', '6.1'),
+          fige(`Moment résistant, face ${f.face} tendue`, 'M_Rd', `pan_MRd_${f.face}`, f.MRd, 'kN·m/m', '6.1'),
+        ]),
+        fige('Effort tranchant de calcul', 'V_Ed', 'pan_VEd', v.VEd, 'kN/m'),
+        fige('Résistance sans armatures d’effort tranchant', 'V_Rd,c', 'pan_VRdc', v.VRdc, 'kN/m', '6.2.2'),
+      ),
+    });
+    for (const f of v.flexion) {
+      if (!Number.isFinite(f.MRd)) continue;
+      verifications.push({
+        nom: `Paroi moulée, flexion, face ${f.face} tendue`, sollicitation: `pan_MEd_${f.face}`, resistance: `pan_MRd_${f.face}`, unite: 'kN·m/m',
+        valeurSollicitation: f.MEd, valeurResistance: f.MRd, clause: '6.1',
+      });
+    }
+    verifications.push({
+      nom: 'Paroi moulée, tranchant sans armatures', sollicitation: 'pan_VEd', resistance: 'pan_VRdc', unite: 'kN/m',
+      valeurSollicitation: v.VEd, valeurResistance: v.VRdc, clause: '6.2.2',
+    });
+  }
+  if (e.pieu) {
+    const v = e.pieu.resultat;
+    const clauseV = v.avecCadres ? '6.2.3' : '6.2.2';
+    groupes.push({
+      titre: 'Pieu armé, par pieu',
+      lignes: lignes(
+        fige('Moment de calcul par pieu', 'M_Ed', 'pie_MEd', v.MEd, 'kN·m', '6.1'),
+        fige('Moment résistant du pieu', 'M_Rd', 'pie_MRd', v.MRd, 'kN·m', '6.1'),
+        fige('Aire d’armatures longitudinales du pieu', 'A_s', 'pie_As', v.As, 'mm²'),
+        fige('Effort tranchant de calcul par pieu', 'V_Ed', 'pie_VEd', v.VEd, 'kN'),
+        fige(v.avecCadres ? 'Résistance au tranchant du pieu, avec cadres' : 'Résistance au tranchant du pieu, sans armatures', 'V_Rd', 'pie_VRd', v.VRd, 'kN', clauseV),
+      ),
+    });
+    if (Number.isFinite(v.MRd)) {
+      verifications.push({
+        nom: 'Pieu armé, flexion', sollicitation: 'pie_MEd', resistance: 'pie_MRd', unite: 'kN·m',
+        valeurSollicitation: v.MEd, valeurResistance: v.MRd, clause: '6.1',
+      });
+    }
+    verifications.push({
+      nom: 'Pieu armé, tranchant', sollicitation: 'pie_VEd', resistance: 'pie_VRd', unite: 'kN',
+      valeurSollicitation: v.VEd, valeurResistance: v.VRd, clause: clauseV,
+    });
+  }
+  return { groupes, verifications };
 }
