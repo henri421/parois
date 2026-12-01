@@ -475,11 +475,16 @@ function valeurPolygone(p: readonly (readonly [number, number])[], x: number): n
 // Portique : maillage, assemblage, resolution
 // -------------------------------------------------------------------------------------------------
 
+/** Ecart minimal entre deux noeuds (m) : un element plus court rendrait la matrice singuliere. */
+const ECART_NOEUDS = 1e-3;
+
 function maillage(d: DonneesParoi, Ls: number): number[] {
+  // Points imposes (fond, couches, nappe, appuis, charges) et extremites : prioritaires sur la grille.
   const pts = new Set<number>();
   const arr = (x: number): number => Math.round(x * 1e6) / 1e6;
   const n = Math.ceil(Ls / PAS);
-  for (let i = 0; i <= n; i += 1) pts.add(arr((i * Ls) / n));
+  pts.add(0);
+  pts.add(arr(Ls));
   const ajout = (z: number): void => {
     if (z > 0 && z < Ls) pts.add(arr(z));
   };
@@ -506,8 +511,14 @@ function maillage(d: DonneesParoi, Ls: number): number[] {
       }
     }
   }
-  const tri = [...pts].sort((a, b) => a - b);
-  return tri.filter((z, i) => i === 0 || z - tri[i - 1] > 1e-5);
+  const imposes = [...pts].sort((a, b) => a - b).filter((z, i, t) => i === 0 || z - t[i - 1] > 1e-5);
+  const proche = (z: number): boolean => imposes.some((p) => Math.abs(p - z) < ECART_NOEUDS);
+  const grille: number[] = [];
+  for (let i = 1; i < n; i += 1) {
+    const z = arr((i * Ls) / n);
+    if (!proche(z)) grille.push(z);
+  }
+  return [...imposes, ...grille].sort((a, b) => a - b);
 }
 
 /** Matrice symetrique bande (demi-largeur 5), factorisation de Cholesky. */
