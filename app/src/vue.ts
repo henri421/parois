@@ -559,6 +559,10 @@ export function blocsResultat(r: Resultat): BlocResultat[] {
         ligne(T('taux', 'ratio'), mob, tauxAffiche(r.gouvernant.mobilisation)),
         ligne('M_d', T('Moment de calcul, enveloppe', 'Design moment, envelope'), `${aff(r.Md, 1)} kN·m/m`),
         ligne('V_d', T('Effort tranchant de calcul, enveloppe', 'Design shear force, envelope'), `${aff(r.Vd, 1)} kN/m`),
+        ...(r.longueurSaisie === null ? [] : [
+          ligne('M_d,L', T('Moment à la longueur saisie, pour information', 'Moment at the entered length, for information'), `${aff(r.longueurSaisie.Md, 1)} kN·m/m`),
+          ligne('V_d,L', T('Effort tranchant à la longueur saisie, pour information', 'Shear force at the entered length, for information'), `${aff(r.longueurSaisie.Vd, 1)} kN/m`),
+        ]),
         ligne('w_max', T('Déplacement maximal, indicatif', 'Maximum displacement, indicative'), `${aff(r.service.wMax, 1)} mm`),
       ],
     },
@@ -568,9 +572,11 @@ export function blocsResultat(r: Resultat): BlocResultat[] {
       lignes: [
         ligne(T('taux', 'ratio'), mob, tauxAffiche(x.mobilisation)),
         ligne('d_min', T('Fiche minimale', 'Minimum embedment'), x.ficheMinimale === null ? T('aucune', 'none') : `${aff(x.ficheMinimale, 2)} m`),
+        ...(x.aLongueurSaisie === null ? [] : [ligne('L_c', T('Longueur de calcul des efforts (H + fiche minimale)', 'Length used for action effects (H + minimum embedment)'), `${aff(x.longueurCalcul, 2)} m`)]),
         ligne('M_max', T('Moment maximal', 'Maximum moment'), `${aff(x.Mmax, 1)} kN·m/m`),
         ligne('V_max', T('Effort tranchant maximal', 'Maximum shear force'), `${aff(x.Vmax, 1)} kN/m`),
         ligne('N_max', T('Effort normal maximal', 'Maximum axial force'), `${aff(x.Nmax, 1)} kN/m`),
+        ...(x.aLongueurSaisie === null ? [] : [ligne('M_max,L', T('Moment maximal à la longueur saisie, pour information', 'Maximum moment at the entered length, for information'), `${aff(x.aLongueurSaisie.Mmax, 1)} kN·m/m`)]),
         ...x.appuis.flatMap((a) => [
           ligne(`R_h,${a.nom}`, `${T('Réaction horizontale', 'Horizontal reaction')} ${a.nom}`, `${aff(a.Rh, 1)} kN/m`),
           ligne(`T_${a.nom}`, `${T('Effort axial par appui', 'Axial force per support')} ${a.nom}`, `${aff(a.axial, 1)} kN`),

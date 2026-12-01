@@ -24,6 +24,8 @@ const EXACTES: Record<string, string> = {
     '7.4.1 requires an accidental situation with the water table at the surface, unless drained or impossible: to be checked.',
   'Paroi appuyée sans redistribution : la pression réelle se reporte vers les appuis (D.8, 7.5.3.1).':
     'Supported wall without redistribution: the actual pressure shifts towards the supports (D.8, 7.5.3.1).',
+  'Paroi plus longue que la fiche minimale : efforts calculés à H + fiche minimale (butée pleinement mobilisée) ; ceux à la longueur saisie sont donnés pour information.':
+    'Wall longer than the minimum embedment: action effects computed at H + minimum embedment (passive resistance fully mobilised); those at the entered length are given for information.',
   'Déplacements : ligne élastique de la paroi, indicative ; l’équilibre limite ignore le phasage et la rigidité du sol (D.8).':
     'Displacements: elastic line of the wall, indicative; limit equilibrium ignores staging and ground stiffness (D.8).',
   // Blindage en beton projete (src/blindage.ts).
@@ -145,6 +147,9 @@ const EXACTES_CLASSEUR: Record<string, string> = {
   'Effort tranchant maximal': 'Maximum shear force', 'Effort normal maximal': 'Maximum axial force',
   'Part de butée mobilisée, combinaison gouvernante': 'Share of passive resistance mobilised, governing combination',
   'Moment de calcul, enveloppe': 'Design moment, envelope', 'Effort tranchant de calcul, enveloppe': 'Design shear force, envelope',
+  'Longueur de calcul des efforts (H + fiche minimale)': 'Length used for action effects (H + minimum embedment)',
+  'Moment maximal à la longueur saisie, pour information': 'Maximum moment at the entered length, for information',
+  'Moment à la longueur saisie, pour information': 'Moment at the entered length, for information',
   'Déplacement maximal, indicatif': 'Maximum displacement, indicative', 'Effort normal de calcul': 'Design axial force', 'Moment de calcul': 'Design moment',
   'Effort tranchant de calcul': 'Design shear force', 'Longueur de flambement et de déversement': 'Buckling and lateral-torsional buckling length',
   'Taux de la vérification de l’élément': 'Ratio of the member check', 'Gradient moyen dans la colonne': 'Mean gradient in the column',

@@ -287,9 +287,11 @@ function calculDuCas(c: CasClasseur, k: number, phase: boolean): Calcule {
       lignes: lignes(
         fige('Part de butée mobilisée', 'taux', `${pre}mob_${s}`, x.mobilisation, '-', cl.rotation),
         sans(x.ficheMinimale, (v) => fige('Fiche minimale', 'd_min', `${pre}dmin_${s}`, v, 'm')),
+        x.aLongueurSaisie === null ? null : fige('Longueur de calcul des efforts (H + fiche minimale)', 'L_c', `${pre}Lc_${s}`, x.longueurCalcul, 'm'),
         fige('Moment maximal', 'M_max', `${pre}Mmax_${s}`, x.Mmax, 'kN·m/m'),
         fige('Effort tranchant maximal', 'V_max', `${pre}Vmax_${s}`, x.Vmax, 'kN/m'),
         fige('Effort normal maximal', 'N_max', `${pre}Nmax_${s}`, x.Nmax, 'kN/m'),
+        x.aLongueurSaisie === null ? null : fige('Moment maximal à la longueur saisie, pour information', 'M_max,L', `${pre}MmaxL_${s}`, x.aLongueurSaisie.Mmax, 'kN·m/m'),
         ...x.appuis.flatMap((a, i) => [
           fige(`Réaction horizontale ${a.nom}`, `R_h,${a.nom}`, `${pre}Rh_${i + 1}_${s}`, a.Rh, 'kN/m'),
           fige(`Effort axial par appui ${a.nom}`, `T_${a.nom}`, `${pre}Tax_${i + 1}_${s}`, a.axial, 'kN'),
@@ -305,6 +307,7 @@ function calculDuCas(c: CasClasseur, k: number, phase: boolean): Calcule {
       forme('Part de butée mobilisée, combinaison gouvernante', 'taux', `${pre}mob_gouv`, mobs.length === 1 ? mobs[0] : `MAX(${mobs.join(',')})`, c.r.gouvernant.mobilisation, '-'),
       fige('Moment de calcul, enveloppe', 'M_d', `${pre}Md`, c.r.Md, 'kN·m/m'),
       fige('Effort tranchant de calcul, enveloppe', 'V_d', `${pre}Vd`, c.r.Vd, 'kN/m'),
+      c.r.longueurSaisie === null ? null : fige('Moment à la longueur saisie, pour information', 'M_d,L', `${pre}MdL`, c.r.longueurSaisie.Md, 'kN·m/m'),
       fige('Déplacement maximal, indicatif', 'w_max', `${pre}wmax`, c.r.service.wMax, 'mm'),
     ),
   });

@@ -503,6 +503,8 @@ export function lireSaisie(s: Saisie): Lecture {
     const donnees: DonneesParoi = {
       H: nb(s.H, T('Hauteur retenue H', 'Retained height H')),
       L: nb(s.L, T('Longueur de la paroi', 'Wall length')),
+      // Efforts a H + fiche minimale si la paroi est plus longue ; ceux a L restent affiches (01/12/2026).
+      efforts: 'fiche-minimale',
       EI: rig.EI,
       EA: rig.EA,
       degreEncastrement: nb(s.degre, T('Degré d’encastrement', 'Degree of toe fixity')) / 100,

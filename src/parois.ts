@@ -127,6 +127,11 @@ export interface DonneesParoi {
   fouille?: { B: number | null; longueur: number | null };
   /** Poids propre de la paroi (kN par metre de paroi), pour l'equilibre vertical ; 0 par defaut. */
   poidsParoi?: number;
+  /**
+   * Longueur des efforts : 'longueur' (defaut) a la longueur L ; 'fiche-minimale' a H + fiche minimale quand
+   * la paroi saisie est plus longue, les efforts a L etant rendus a part pour information (choix du 01/12/2026).
+   */
+  efforts?: 'longueur' | 'fiche-minimale';
 }
 
 export interface CoefficientApplique {
@@ -161,21 +166,31 @@ export interface ResultatCombinaison {
   mobilisation: number;
   /** Fiche minimale (m), nulle si aucune longueur n'equilibre. */
   ficheMinimale: number | null;
+  /** Efforts de calcul a la longueur de calcul `longueurCalcul` (courbes comprises). */
   Mmax: number;
   Vmax: number;
   Nmax: number;
   appuis: ResultatAppui[];
   courbes: Courbes;
   coefficients: CoefficientApplique[];
+  /**
+   * Longueur de paroi des efforts (m) : H + fiche minimale quand la paroi saisie est plus longue (la butee
+   * n'est mobilisee qu'en partie et le moment n'aurait plus de sens, comme le fait GGU-Retain), sinon L.
+   */
+  longueurCalcul: number;
+  /** Memes efforts a la longueur saisie, pour information ; null si longueurCalcul = L. */
+  aLongueurSaisie: { Mmax: number; Vmax: number; Nmax: number; appuis: ResultatAppui[] } | null;
 }
 
 export interface ResultatParoi {
   generation: 1 | 2;
   combinaisons: ResultatCombinaison[];
   gouvernant: { combinaison: string; mobilisation: number };
-  /** Enveloppe des efforts de calcul. */
+  /** Enveloppe des efforts de calcul (a la longueur de calcul de chaque combinaison). */
   Md: number;
   Vd: number;
+  /** Enveloppe a la longueur saisie, pour information ; null si aucune combinaison n'est raccourcie. */
+  longueurSaisie: { Md: number; Vd: number } | null;
   service: { z: number[]; w: number[]; wMax: number; zWMax: number; wTete: number };
   gradient: number;
   alertes: string[];
@@ -361,7 +376,9 @@ export function poids(d: DonneesParoi, z1: number, z2: number, zw: number): numb
 
 export function gradientHydraulique(d: DonneesParoi, L: number): number {
   const { zTerre, zFouille, ecoulement } = d.eau;
-  if (!ecoulement || zFouille <= zTerre) return 0;
+  // Pied au-dessus de la nappe cote fouille : pas d'ecoulement sous le pied, et le chemin
+  // (L - zTerre) + (L - zFouille) n'a plus de sens (il s'annulait : gradient infini).
+  if (!ecoulement || zFouille <= zTerre || L <= zFouille) return 0;
   return (zFouille - zTerre) / (L - zTerre + (L - zFouille));
 }
 
@@ -965,29 +982,48 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
   const alertes: string[] = [];
   const liste = jeux(d.norme).map((j) => appliquerModifications(j, d.modifications));
   const combinaisons: ResultatCombinaison[] = liste.map((j) => {
-    const e = etatPour(d, j, d.L, d.degreEncastrement);
     const f = j.gE;
-    const courbes: Courbes = {
-      z: e.courbes.z,
-      q: e.courbes.q.map((v) => v * f),
-      V: e.courbes.V.map((v) => v * f),
-      M: e.courbes.M.map((v) => v * f),
-      N: e.courbes.N.map((v) => v * f),
+    const efforts = (L: number) => {
+      const e = etatPour(d, j, L, d.degreEncastrement);
+      const courbes: Courbes = {
+        z: e.courbes.z,
+        q: e.courbes.q.map((v) => v * f),
+        V: e.courbes.V.map((v) => v * f),
+        M: e.courbes.M.map((v) => v * f),
+        N: e.courbes.N.map((v) => v * f),
+      };
+      return {
+        phi: e.phi,
+        courbes,
+        Mmax: extremum(courbes.M),
+        Vmax: extremum(courbes.V),
+        Nmax: extremum(courbes.N),
+        appuis: e.appuis.map((a) => ({ ...a, Rh: a.Rh * f, axial: a.axial * f, Mlierne: a.Mlierne * f })),
+      };
     };
+    const saisie = efforts(d.L);
+    const fiche = ficheMinimale(d, j);
+    // Paroi plus longue que necessaire : efforts a H + fiche minimale (butee pleinement mobilisee).
+    const raccourcie = d.efforts === 'fiche-minimale' && fiche !== null && saisie.phi < 1 && d.H + fiche < d.L - 1e-3;
+    const Lc = raccourcie ? d.H + fiche + 1e-6 : d.L;
+    const calcul = raccourcie ? efforts(Lc) : saisie;
     return {
       nom: j.nom,
-      mobilisation: e.phi,
-      ficheMinimale: ficheMinimale(d, j),
-      Mmax: extremum(courbes.M),
-      Vmax: extremum(courbes.V),
-      Nmax: extremum(courbes.N),
-      appuis: e.appuis.map((a) => ({ ...a, Rh: a.Rh * f, axial: a.axial * f, Mlierne: a.Mlierne * f })),
-      courbes,
+      mobilisation: saisie.phi,
+      ficheMinimale: fiche,
+      Mmax: calcul.Mmax,
+      Vmax: calcul.Vmax,
+      Nmax: calcul.Nmax,
+      appuis: calcul.appuis,
+      courbes: calcul.courbes,
       coefficients: j.coefficients,
+      longueurCalcul: Lc,
+      aLongueurSaisie: raccourcie ? { Mmax: saisie.Mmax, Vmax: saisie.Vmax, Nmax: saisie.Nmax, appuis: saisie.appuis } : null,
     };
   });
   const g = combinaisons.reduce((a, b) => (b.mobilisation > a.mobilisation ? b : a));
-  const es = etatPour(d, SERVICE, d.L, d.degreEncastrement);
+  const Lservice = Math.max(...combinaisons.map((c) => c.longueurCalcul));
+  const es = etatPour(d, SERVICE, Lservice, d.degreEncastrement);
   let wMax = 0;
   let zWMax = 0;
   es.w.forEach((v, i) => {
@@ -1007,6 +1043,9 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
   if (d.partK0 === 0 && d.appuis.length > 0 && d.redistribution.forme === 'aucune') {
     alertes.push('Paroi appuyée sans redistribution : la pression réelle se reporte vers les appuis (D.8, 7.5.3.1).');
   }
+  if (combinaisons.some((c) => c.aLongueurSaisie !== null)) {
+    alertes.push('Paroi plus longue que la fiche minimale : efforts calculés à H + fiche minimale (butée pleinement mobilisée) ; ceux à la longueur saisie sont donnés pour information.');
+  }
   alertes.push('Déplacements : ligne élastique de la paroi, indicative ; l’équilibre limite ignore le phasage et la rigidité du sol (D.8).');
   return {
     generation: d.norme.generation,
@@ -1014,6 +1053,12 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
     gouvernant: { combinaison: g.nom, mobilisation: g.mobilisation },
     Md: Math.max(...combinaisons.map((c) => c.Mmax)),
     Vd: Math.max(...combinaisons.map((c) => c.Vmax)),
+    longueurSaisie: combinaisons.some((c) => c.aLongueurSaisie !== null)
+      ? {
+        Md: Math.max(...combinaisons.map((c) => (c.aLongueurSaisie ?? c).Mmax)),
+        Vd: Math.max(...combinaisons.map((c) => (c.aLongueurSaisie ?? c).Vmax)),
+      }
+      : null,
     service: { z: es.nz, w: es.w, wMax, zWMax, wTete: es.w[0] },
     gradient,
     alertes,
