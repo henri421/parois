@@ -18,6 +18,8 @@ const EXACTES: Record<string, string> = {
   'Sans appui porteur, le pied doit être encastré à 100 % (console).': 'Without a load-bearing support, the toe must be 100 % fixed (cantilever).',
   'Charge en bande : distance positive et largeur strictement positive.': 'Strip load: positive distance and strictly positive width.',
   'Pression imposée : z2 doit dépasser z1.': 'Imposed pressure: z2 must exceed z1.',
+  'Tête au-dessus du terrain : entre 0 et la hauteur retenue (m).': 'Wall head above ground: between 0 and the retained height (m).',
+  'Tête au-dessus du terrain : Kranz et stabilité générale non calculés.': 'Wall head above ground: Kranz and overall stability not computed.',
   'Butée insuffisante : augmenter la fiche.': 'Insufficient passive resistance: increase the embedment.',
   'φ supérieur à 40° : coefficients de butée à apprécier avec prudence (7.5.3.3).': 'φ above 40°: passive coefficients to be used with caution (7.5.3.3).',
   'Le 7.4.1 demande une situation accidentelle avec nappe en surface, sauf drainage ou impossibilité : à vérifier.':
@@ -123,7 +125,7 @@ const EXACTES_CLASSEUR: Record<string, string> = {
   'Coefficient global (méthode classique)': 'Global factor (classical method)',
   'Déplacement w, caractéristique': 'Displacement w, characteristic',
   // Donnees.
-  'Hauteur retenue': 'Retained height', 'Longueur de la paroi': 'Wall length', 'Rigidité en flexion': 'Bending stiffness', 'Rigidité axiale': 'Axial stiffness',
+  'Hauteur retenue': 'Retained height', 'Longueur de la paroi': 'Wall length', 'Tête au-dessus du terrain': 'Wall head above ground', 'Rigidité en flexion': 'Bending stiffness', 'Rigidité axiale': 'Axial stiffness',
   'Épaisseur': 'Thickness', 'Poids volumique': 'Unit weight', 'Poids volumique saturé': 'Saturated unit weight', 'Angle de frottement': 'Friction angle',
   'Cohésion': 'Cohesion', 'k_tan δ actif': 'k_tan δ active', 'k_tan δ passif': 'k_tan δ passive', 'K_a imposé': 'Imposed K_a', 'K_p imposé': 'Imposed K_p',
   'Degré d’encastrement du pied': 'Degree of toe fixity', 'Part de K_0 côté terre': 'Share of K_0 on the retained side', 'Redistribution': 'Redistribution',

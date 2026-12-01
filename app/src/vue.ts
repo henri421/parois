@@ -527,6 +527,7 @@ export function entreesParSection(c: Calcul): Record<'geometrie' | 'hypotheses' 
     geometrie: [
       ligne('H', T('Hauteur retenue', 'Retained height'), `${aff(d.H, 2)} m`),
       ligne('L', T('Longueur de la paroi', 'Wall length'), `${aff(d.L, 2)} m`),
+      ...((d.teteLibre ?? 0) > 0 ? [ligne('a_t', T('Tête au-dessus du terrain', 'Wall head above ground'), `${aff(d.teteLibre as number, 2)} m`)] : []),
       ligne('EI', T('Rigidité en flexion', 'Bending stiffness'), `${aff(d.EI, 0)} kN·m²/m${calculee}`),
       ligne('EA', T('Rigidité axiale', 'Axial stiffness'), `${aff(d.EA, 0)} kN/m${calculee}`),
     ],

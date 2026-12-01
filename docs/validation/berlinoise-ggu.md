@@ -33,7 +33,7 @@ figés par `tests/validation-ggu-berlinoise.test.ts`. État au 01/12/2026.
 La tête de la paroi est 1,50 m au-dessus du terrain, et le buton à 1,00 m au-dessus. La poussée est
 redistribuée en rectangle (EAB, figure R 69-2.b).
 
-En attendant la tâche T7, la partie hors sol est saisie comme une couche fictive sans poids. L'utilisateur a
+La partie hors sol est saisie comme tête au-dessus du terrain (1,50 m). L'utilisateur a
 choisi δ_p/φ = −0,35 pour satisfaire l'équilibre vertical.
 
 | Grandeur | GGU | Outil | Écart |

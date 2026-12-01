@@ -62,7 +62,8 @@ export function phasesAutomatiques(d: DonneesParoi, surexcavation = 0.5): Phase[
   for (const a of tries) {
     const fond = arrondi(a.z + surexcavation);
     if (fond >= d.H - EPS) break;
-    if (fond > precedent + EPS) {
+    // Appui pose au-dessus du terrain (tete libre) : en place avant toute excavation, pas de phase.
+    if (fond > (d.teteLibre ?? 0) + EPS && fond > precedent + EPS) {
       phases.push({ nom: '', H: fond, appuis: enPlace(poses), zEau: Math.max(fond, d.eau.zTerre) });
       precedent = fond;
     }

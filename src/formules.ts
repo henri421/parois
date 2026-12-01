@@ -138,6 +138,7 @@ function donneesDuClasseur(e: EntreesClasseur): GroupeXlsx<LigneDonneeXlsx>[] {
       titre: 'Paroi',
       lignes: [
         donnee('Hauteur retenue', 'H', d.H, 'm'), donnee('Longueur de la paroi', 'L', d.L, 'm'),
+        ...((d.teteLibre ?? 0) > 0 ? [donnee('Tête au-dessus du terrain', 'a_t', d.teteLibre as number, 'm')] : []),
         donnee('Rigidité en flexion', 'EI', d.EI, 'kN·m²/m'), donnee('Rigidité axiale', 'EA', d.EA, 'kN/m'),
       ],
     },

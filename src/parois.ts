@@ -110,6 +110,12 @@ export interface Modifications {
 export interface DonneesParoi {
   H: number;
   L: number;
+  /**
+   * Hauteur de paroi au-dessus du terrain cote terres (m), 0 par defaut (T7). H, L, appuis, nappes et charges
+   * 'force', 'moment' et 'pression' sont comptes depuis la tete ; les couches et les surcharges 'repartie' et
+   * 'bande' partent du terrain.
+   */
+  teteLibre?: number;
   EI: number;
   EA: number;
   couches: Couche[];
@@ -348,7 +354,12 @@ const SERVICE: Jeu = { nom: 'caractéristique', gG: 1, gQ: 1, gE: 1, gPhi: 1, gC
 // Pressions
 // -------------------------------------------------------------------------------------------------
 
-export function coucheEn(d: DonneesParoi, z: number): Couche {
+/** Hauteur de paroi au-dessus du terrain (m). */
+const teteLibre = (d: DonneesParoi): number => d.teteLibre ?? 0;
+
+/** Couche a la profondeur z comptee depuis la tete ; au-dessus du terrain, la premiere couche. */
+export function coucheEn(d: DonneesParoi, z0: number): Couche {
+  const z = z0 - teteLibre(d);
   let t = 0;
   for (const c of d.couches) {
     t += c.h;
@@ -357,8 +368,15 @@ export function coucheEn(d: DonneesParoi, z: number): Couche {
   return d.couches[d.couches.length - 1];
 }
 
-/** Poids des terres entre deux profondeurs, nappe zw ; la derniere couche se prolonge. */
-export function poids(d: DonneesParoi, z1: number, z2: number, zw: number): number {
+/**
+ * Poids des terres entre deux profondeurs comptees depuis la tete, nappe zw ; la derniere couche se
+ * prolonge ; rien au-dessus du terrain.
+ */
+export function poids(d: DonneesParoi, z1t: number, z2t: number, zwt: number): number {
+  const a0 = teteLibre(d);
+  const z1 = Math.max(0, z1t - a0);
+  const z2 = Math.max(0, z2t - a0);
+  const zw = zwt - a0;
   let total = 0;
   let t = 0;
   d.couches.forEach((c, i) => {
@@ -395,6 +413,8 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
   const { zTerre, zFouille } = d.eau;
   const ua = GAMMA_W * Math.max(0, z - zTerre) * (1 - i);
   const up = GAMMA_W * Math.max(0, z - zFouille) * (1 + i);
+  // Au-dessus du terrain : ni terre, ni surcharge, ni butee ; l'eau agit si la nappe y monte (batardeau).
+  if (z + eps < teteLibre(d)) return { eG: 0, eQ: 0, eau: ua - up, butee: 0 };
   const sv = poids(d, 0, z, zTerre);
   const s1 = sv - ua;
   let qG = 0;
@@ -508,7 +528,8 @@ function maillage(d: DonneesParoi, Ls: number): number[] {
   ajout(d.H);
   ajout(d.eau.zTerre);
   ajout(d.eau.zFouille);
-  let t = 0;
+  let t = teteLibre(d);
+  ajout(t);
   for (const c of d.couches) {
     t += c.h;
     ajout(t);
@@ -523,8 +544,8 @@ function maillage(d: DonneesParoi, Ls: number): number[] {
     if (c.type === 'bande' && c.modele === 'coin') {
       for (const j of [SERVICE, ...jeux(d.norme).map((x) => appliquerModifications(x, d.modifications))]) {
         const g = anglesCoin(d, j);
-        ajout(c.a * Math.tan(g.phi));
-        ajout((c.a + c.b) * Math.tan(g.theta));
+        ajout(teteLibre(d) + c.a * Math.tan(g.phi));
+        ajout(teteLibre(d) + (c.a + c.b) * Math.tan(g.theta));
       }
     }
   }
@@ -647,9 +668,12 @@ function chargesElements(d: DonneesParoi, j: Jeu, zn: number[], L: number): { A:
     let s = 0;
     for (const c of d.charges) {
       const g = c.nature === 'permanente' ? j.gG : j.gQ;
+      // Surcharges en bande : profondeur depuis le terrain, rien au-dessus.
+      const zs = z - teteLibre(d);
+      if (c.type === 'bande' && zs + eps < 0) continue;
       if (c.type === 'bande' && c.modele === 'coin') {
-        s += g * pressionBandeCoin(c.q, c.a, c.b, z + eps, coefficientSurcharge(d, j, z + eps), coin.phi, coin.theta);
-      } else if (c.type === 'bande') s += g * pressionBande(c.q, c.a, c.b, z, c.rigide);
+        s += g * pressionBandeCoin(c.q, c.a, c.b, zs + eps, coefficientSurcharge(d, j, z + eps), coin.phi, coin.theta);
+      } else if (c.type === 'bande') s += g * pressionBande(c.q, c.a, c.b, zs, c.rigide);
       if (c.type === 'pression' && z + eps >= c.z1 && z + eps < c.z2) {
         s += g * (c.p1 + ((c.p2 - c.p1) * (z - c.z1)) / (c.z2 - c.z1));
       }
@@ -939,6 +963,10 @@ function controler(d: DonneesParoi): void {
   pos(d.EI, 'Rigidité EI');
   pos(d.EA, 'Rigidité EA');
   if (d.L <= d.H) throw new Error('La longueur de la paroi doit dépasser la hauteur retenue.');
+  const tl = teteLibre(d);
+  if (!(Number.isFinite(tl) && tl >= 0 && tl < d.H)) {
+    throw new Error('Tête au-dessus du terrain : entre 0 et la hauteur retenue (m).');
+  }
   if (d.couches.length === 0) throw new Error('Au moins une couche est requise.');
   for (const c of d.couches) {
     pos(c.h, `${c.nom} : épaisseur`);

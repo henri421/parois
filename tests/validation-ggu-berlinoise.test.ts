@@ -1,6 +1,6 @@
 // Validation sur deux notes GGU-Retain de berlinoise (PLAN-berlinoise-ggu.md, T9 intermediaire).
 // Valeurs de GGU relevees dans ses notes de calcul (DIN EN 1997-1, BS-P) ; notes hors depot.
-// Etat au 01/12/2026 : berlinoise traitee en paroi continue (ni Weissenbach, ni poussee nulle sous le fond,
+// Etat au 01/12/2026 (tete libre saisie depuis T7) : berlinoise traitee en paroi continue (ni Weissenbach, ni poussee nulle sous le fond,
 // ni K_a minimal, ni surlongueur de Blum). Les valeurs de l'outil sont figees ; les ecarts a GGU sont bornes
 // a leur niveau actuel et seront resserres a chaque tache T2 a T8.
 import { describe, expect, it } from 'vitest';
@@ -15,9 +15,9 @@ function cas(top: number, fond: number, rp: number, buton: boolean): DonneesParo
     ({ nom, h, gamma: g, gammaSat: g, phi, c: co, kDeltaA: k(phi, 0.667), kDeltaP: k(phi, rp), KaImpose: null, KpImpose: null });
   return {
     H: top - fond, L: 15, EI: 1.576e4, EA: 1e7,
+    // Tete au-dessus du terrain (T7).
+    teteLibre: top - 321.6,
     couches: [
-      // Tete au-dessus du terrain : couche fictive sans poids ni cohesion (en attendant T7).
-      ...(top > 321.6 ? [c('Air', top - 321.6, 1e-6, 30, 0)] : []),
       c('Remblais', 321.6 - 320.2, 20, 30, 1), c('Argiles', 320.2 - 315.6, 18, 20, 7), c('Schistes', 30, 21, 40, 25),
     ],
     eau: { zTerre: top - 316.6, zFouille: top - 316.5, ecoulement: false },

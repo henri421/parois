@@ -58,6 +58,8 @@ export interface SaisiePhase { H: string; appuis: string[]; zEau: string }
 
 export interface Saisie {
   H: string; L: string; EI: string; EA: string; degre: string;
+  /** Tete de paroi au-dessus du terrain (m), T7 ; '0' pour les fichiers anciens. */
+  teteLibre: string;
   partK0: string; forme: string; polygone: string;
   zTerre: string; zFouille: string; ecoulement: boolean;
   couches: SaisieCouche[]; appuis: SaisieAppui[]; charges: SaisieCharge[];
@@ -128,7 +130,7 @@ export const nouvelleCharge = (): SaisieCharge =>
 /** Le cas de la maquette, nombres ecrits a la francaise. */
 export function saisieParDefaut(): Saisie {
   return {
-    H: '6', L: '10', EI: '125000', EA: '5000000', degre: '0',
+    H: '6', L: '10', EI: '125000', EA: '5000000', degre: '0', teteLibre: '0',
     partK0: '0', forme: 'aucune', polygone: '0:1; 1:1',
     zTerre: '2,5', zFouille: '6,5', ecoulement: true,
     couches: [
@@ -503,6 +505,7 @@ export function lireSaisie(s: Saisie): Lecture {
     const donnees: DonneesParoi = {
       H: nb(s.H, T('Hauteur retenue H', 'Retained height H')),
       L: nb(s.L, T('Longueur de la paroi', 'Wall length')),
+      teteLibre: nb(s.teteLibre, T('Tête au-dessus du terrain', 'Wall head above ground')),
       // Efforts a H + fiche minimale si la paroi est plus longue ; ceux a L restent affiches (01/12/2026).
       efforts: 'fiche-minimale',
       EI: rig.EI,
@@ -535,7 +538,12 @@ export function lireSaisie(s: Saisie): Lecture {
 export function verifier(c: Calcul): Resultat {
   const r = verifierParoi(c.donnees);
   let kranz: ResultatKranz[] = [];
-  if (c.kranz.some((g) => g !== null)) {
+  // Kranz et stabilite generale supposent le terrain a la tete : non calcules avec une tete libre (T7).
+  const teteLibre = (c.donnees.teteLibre ?? 0) > 0;
+  if (teteLibre && (c.kranz.some((g) => g !== null) || c.stabilite)) {
+    r.alertes.push('Tête au-dessus du terrain : Kranz et stabilité générale non calculés.');
+  }
+  if (!teteLibre && c.kranz.some((g) => g !== null)) {
     try {
       kranz = verifierKranz(c.donnees, r, c.kranz);
     } catch (e) {
@@ -543,7 +551,7 @@ export function verifier(c: Calcul): Resultat {
     }
   }
   let stabilite: ResultatStabiliteParoi[] | null = null;
-  if (c.stabilite) {
+  if (!teteLibre && c.stabilite) {
     try {
       stabilite = verifierStabiliteParoi(c.donnees, r, c.kranz);
     } catch (e) {
