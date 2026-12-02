@@ -28,6 +28,10 @@ const EXACTES: Record<string, string> = {
   'φ supérieur à 40° : coefficients de butée à apprécier avec prudence (7.5.3.3).': 'φ above 40°: passive coefficients to be used with caution (7.5.3.3).',
   'Surlongueur forfaitaire t1/5 avec pression d’eau : l’EAU 8.2.9 ne l’admet que sans part notable de pression d’eau ; préférer Lackner.':
     'Fixed embedment extension t1/5 with water pressure: EAU 8.2.9 only allows it without a significant water pressure share; prefer Lackner.',
+  'Butée plane : φ supérieur à 35° sous le fond, surfaces courbes gardées pour ces couches (EAB R 19, 1 b).':
+    'Plane passive resistance: φ above 35° below excavation level, curved slip surfaces kept for these layers (EAB R 19, 1 b).',
+  'Butée plane : δ_p ramené à 2/3 φ (EAB R 89, 5 b).': 'Plane passive resistance: δ_p reduced to 2/3 φ (EAB R 89, 5 b).',
+  'Butée : surfaces courbes ou planes.': 'Passive resistance: curved or plane slip surfaces.',
   'Le 7.4.1 demande une situation accidentelle avec nappe en surface, sauf drainage ou impossibilité : à vérifier.':
     '7.4.1 requires an accidental situation with the water table at the surface, unless drained or impossible: to be checked.',
   'Paroi appuyée sans redistribution : la pression réelle se reporte vers les appuis (D.8, 7.5.3.1).':

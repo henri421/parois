@@ -75,6 +75,8 @@ export interface Saisie {
   minimaleSiKaImpose?: boolean;
   /** Surlongueur de fiche (T5) : 'forfait' (defaut, absent des fichiers anciens) ou 'lackner'. */
   surlongueur?: string;
+  /** Butee (T8) : 'courbe' (defaut, absent des fichiers anciens) ou 'plane'. */
+  methodeButee?: string;
   /** Type de paroi (etape 16) : absent des fichiers anciens, berlinoise par defaut. */
   typeParoi: string;
   /** Panneau de paroi moulee (etape 16), en chaines ; lu seulement pour ce type. */
@@ -151,7 +153,7 @@ export function saisieParDefaut(): Saisie {
     charges: [nouvelleCharge()],
     generation: '2e', cc: 'CC2', approche2: 'a+b', profil: 'recommande', approche1: 'DA1', risque: 'normal',
     gG: '', gQ: '', gPhi: '', gC: '', gCu: '', gRe: '',
-    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5', largeurAppui: '', phiEquiv: '', kahMin: '', minimaleSiKaImpose: true, surlongueur: 'forfait',
+    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5', largeurAppui: '', phiEquiv: '', kahMin: '', minimaleSiKaImpose: true, surlongueur: 'forfait', methodeButee: 'courbe',
     typeParoi: 'berlinoise', epaisseurPanneau: '0,6', fckPanneau: '30', fykPanneau: '500',
     aTerrePanneau: '0,06', aFouillePanneau: '0,06', AsTerrePanneau: '1500', AsFouillePanneau: '1500',
     diametrePieux: '0,8', entraxePieux: '1,2', fckPieux: '30', fykPieux: '500',
@@ -567,6 +569,7 @@ export function lireSaisie(s: Saisie): Lecture {
       pousseeMinimale: lirePousseeMinimale(s),
       // Absent = forfait : les donnees au forfait restent identiques aux anciennes.
       ...(sl === 'lackner' ? { surlongueur: sl } : {}),
+      ...(s.methodeButee === 'plane' ? { methodeButee: 'plane' as const } : {}),
     };
     if (donnees.surlongueur === 'lackner' && s.typeParoi === 'berlinoise') {
       throw new Refus(T('Surlongueur de Lackner : non applicable à la berlinoise (EAB R 25, 7) ; retenir le forfait.', 'Lackner embedment extension: not applicable to soldier-pile walls (EAB R 25, 7); keep the fixed allowance.'));

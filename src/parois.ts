@@ -154,6 +154,11 @@ export interface DonneesParoi {
    * ou 'lackner' (EAB R 26, 6, palplanches et parois moulees ; refuse pour la berlinoise).
    */
   surlongueur?: 'forfait' | 'lackner';
+  /**
+   * Butee (T8) : 'courbe' (absent : surfaces courbes, methode actuelle) ou 'plane' (Coulomb, DIN 4085:2017 et
+   * EAB R 19, 1 b, R 89, 5 b : phi_k <= 35° et |delta_p| <= 2/3 phi_k ; au-dela de 35°, surfaces courbes).
+   */
+  methodeButee?: 'courbe' | 'plane';
 }
 
 /** Surlongueur de fiche rendue par combinaison (T5). delta est deja multipliee par le degre d'encastrement. */
@@ -254,6 +259,18 @@ export function coefficientKq(phi: number, delta: number, actif: boolean): numbe
 }
 const memoActif = { phi: NaN, delta: NaN, K: NaN };
 const memoPassif = { phi: NaN, delta: NaN, K: NaN };
+
+/**
+ * Butee de Coulomb a surface plane, paroi verticale et terrain horizontal (T8) : K_p total, delta > 0 dans le
+ * sens ou le frottement augmente la butee (meme sens que coefficientKq(phi, -delta, false)).
+ */
+export function kpCoulombPlan(phi: number, delta: number): number {
+  const r = Math.sqrt((Math.sin(phi + delta) * Math.sin(phi)) / Math.cos(delta));
+  return Math.cos(phi) ** 2 / (Math.cos(delta) * (1 - r) ** 2);
+}
+
+/** Plafond phi_k pour les surfaces planes en butee (EAB R 19, 1 b ; R 89, 5 b). */
+const PHI_MAX_PLANE = 35;
 
 /** D.9 : K_ac,u = K_pc,u, x = a/c (sol-ec7). */
 export function coefficientNonDraine(x: number): number {
@@ -482,13 +499,16 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
       return (1 - d.partK0) * pa + d.partK0 * K0 * (s1 + q);
     };
     if (profondeurFouille) {
-      const dp = Math.atan(c.kDeltaP * Math.tan(phiD));
-      const Kp = c.KpImpose !== null ? c.KpImpose / Math.cos(dp) : coefficientKq(phiD, -dp, false);
+      // T8 : surfaces planes si demandees et phi_k <= 35°, delta_p borne a 2/3 phi (EAB R 89, 5 b).
+      const plane = d.methodeButee === 'plane' && c.phi <= PHI_MAX_PLANE && c.KpImpose === null;
+      const dp0 = Math.atan(c.kDeltaP * Math.tan(phiD));
+      const dp = plane ? Math.min(dp0, (2 / 3) * phiD) : dp0;
+      const Kp = c.KpImpose !== null ? c.KpImpose / Math.cos(dp) : plane ? kpCoulombPlan(phiD, dp) : coefficientKq(phiD, -dp, false);
       const Kpc = (Kp - 1 / Math.cos(dp)) / Math.tan(phiD);
       butee = (Kp * s2 + Kpc * cD) * Math.cos(dp);
       if (d.berlinoise) {
         // Butee devant les profiles (T3) : part du poids et part de la cohesion, delta_p = 0 pour les sols sans cohesion.
-        const Kp0 = c.KpImpose ?? coefficientKq(phiD, 0, false);
+        const Kp0 = c.KpImpose ?? (plane ? kpCoulombPlan(phiD, 0) : coefficientKq(phiD, 0, false));
         butee = buteeBerlinoise({
           b: d.berlinoise.largeur, a: d.berlinoise.entraxe, h: L - d.H, tanPhi: Math.tan(phiD),
           eG: Kp * s2 * Math.cos(dp), eC: Kpc * cD * Math.cos(dp), coherente: c.c > 0, e0: Kp0 * s2,
@@ -1092,6 +1112,8 @@ function controler(d: DonneesParoi): void {
   if (sl !== undefined && sl !== 'forfait' && sl !== 'lackner') {
     throw new Error('Surlongueur de fiche : forfait ou Lackner.');
   }
+  const mb: unknown = d.methodeButee;
+  if (mb !== undefined && mb !== 'courbe' && mb !== 'plane') throw new Error('Butée : surfaces courbes ou planes.');
   if (d.surlongueur === 'lackner' && d.berlinoise) {
     throw new Error('Surlongueur de Lackner : non applicable à la berlinoise (EAB R 25, 7) ; retenir le forfait.');
   }
@@ -1206,6 +1228,21 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
   if (g.mobilisation > 1) alertes.push('Butée insuffisante : augmenter la fiche.');
   if (d.degreEncastrement > 0 && (d.surlongueur ?? 'forfait') === 'forfait' && d.eau.zTerre < d.L) {
     alertes.push('Surlongueur forfaitaire t1/5 avec pression d’eau : l’EAU 8.2.9 ne l’admet que sans part notable de pression d’eau ; préférer Lackner.');
+  }
+  if (d.methodeButee === 'plane') {
+    // Couches presentes sous le fond de fouille (cote fouille), sur la longueur saisie.
+    const sous: Couche[] = [];
+    let z = 0;
+    for (const c of d.couches) {
+      if (z + c.h > d.H && z < d.L) sous.push(c);
+      z += c.h;
+    }
+    if (sous.some((c) => c.phi > PHI_MAX_PLANE)) {
+      alertes.push('Butée plane : φ supérieur à 35° sous le fond, surfaces courbes gardées pour ces couches (EAB R 19, 1 b).');
+    }
+    if (sous.some((c) => c.phi > 0 && c.phi <= PHI_MAX_PLANE && c.KpImpose === null && c.kDeltaP > Math.tan((2 / 3) * rad(c.phi)) / Math.tan(rad(c.phi)) + 1e-9)) {
+      alertes.push('Butée plane : δ_p ramené à 2/3 φ (EAB R 89, 5 b).');
+    }
   }
   if (d.couches.some((c) => c.phi > 40)) alertes.push('φ supérieur à 40° : coefficients de butée à apprécier avec prudence (7.5.3.3).');
   if (d.eau.zTerre > 0) alertes.push('Le 7.4.1 demande une situation accidentelle avec nappe en surface, sauf drainage ou impossibilité : à vérifier.');
