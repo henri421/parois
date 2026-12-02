@@ -37,6 +37,8 @@
             <label class="ligne"><span>Steel grade (sections, struts, walers)</span><select data-champ="nuance"><option value="S235">S235</option><option value="S275">S275</option><option value="S355">S355</option><option value="S420">S420</option><option value="S460">S460</option></select></label>
             <div data-si-type="berlinoise">
               <label class="ligne"><span>Pile spacing (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
+              <label class="ligne"><span>Pile bearing width (m, empty: continuous wall)</span><input type="text" inputmode="decimal" data-champ="largeurAppui" /></label>
+            </div>
             <div data-si-type="berlinoise">
               <label class="ligne"><span>Lining</span><select data-champ="blindage"><option value="aucun">None</option><option value="beton-projete">Shotcrete</option></select></label>
               <div data-si-blindage="beton-projete">
@@ -48,7 +50,6 @@
                 <label class="ligne"><span>Arching factor η (0 to 1, empty: 1)</span><input type="text" inputmode="decimal" data-champ="etaBlindage" /></label>
                 <span class="source">1 m band between flanges, span = spacing − flange width. One mesh on the excavation side (face in tension at mid-span). Pressure: max of q between 0 and H, times η. No shear links.</span>
               </div>
-            </div>
             </div>
             <div data-si-type="paroi-moulee">
               <label class="ligne"><span>Panel thickness (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurPanneau" /></label>

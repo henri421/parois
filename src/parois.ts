@@ -22,6 +22,7 @@ import {
   type Risque,
   type ValeurSourcee,
 } from 'sol-ec7';
+import { buteeBerlinoise } from './butee-spatiale';
 
 export const GAMMA_W = 10;
 /** Raideur d'un appui declare rigide (kN/m par metre de paroi). */
@@ -138,6 +139,11 @@ export interface DonneesParoi {
    * la paroi saisie est plus longue, les efforts a L etant rendus a part pour information (choix du 01/12/2026).
    */
   efforts?: 'longueur' | 'fiche-minimale';
+  /**
+   * Berlinoise (T2 et T3, PLAN-berlinoise-ggu.md) : largeur d'appui b des profiles et entraxe a (m). Absent ou
+   * null : paroi continue. Actions arretees au fond de fouille ; butee spatiale selon la DIN 4085:2017.
+   */
+  berlinoise?: { largeur: number; entraxe: number } | null;
 }
 
 export interface CoefficientApplique {
@@ -445,6 +451,14 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
       const Kp = c.KpImpose !== null ? c.KpImpose / Math.cos(dp) : coefficientKq(phiD, -dp, false);
       const Kpc = (Kp - 1 / Math.cos(dp)) / Math.tan(phiD);
       butee = (Kp * s2 + Kpc * cD) * Math.cos(dp);
+      if (d.berlinoise) {
+        // Butee devant les profiles (T3) : part du poids et part de la cohesion, delta_p = 0 pour les sols sans cohesion.
+        const Kp0 = c.KpImpose ?? coefficientKq(phiD, 0, false);
+        butee = buteeBerlinoise({
+          b: d.berlinoise.largeur, a: d.berlinoise.entraxe, h: L - d.H, tanPhi: Math.tan(phiD),
+          eG: Kp * s2 * Math.cos(dp), eC: Kpc * cD * Math.cos(dp), coherente: c.c > 0, e0: Kp0 * s2,
+        });
+      }
     }
   } else {
     const cD = c.c / j.gCu;
@@ -454,8 +468,17 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
       return (1 - d.partK0) * pa + d.partK0 * (s1 + q);
     };
     if (profondeurFouille) butee = s2 + coefficientNonDraine(c.kDeltaP) * cD;
+    if (profondeurFouille && d.berlinoise) {
+      // Argile non drainee : coherente, tan phi = 0 dans les facteurs de forme (T3).
+      butee = buteeBerlinoise({
+        b: d.berlinoise.largeur, a: d.berlinoise.entraxe, h: L - d.H, tanPhi: 0,
+        eG: s2, eC: coefficientNonDraine(c.kDeltaP) * cD, coherente: true, e0: 0,
+      });
+    }
   }
   const eG = terre(qG);
+  // Berlinoise (T2) : actions arretees au fond de fouille, comme GGU.
+  if (d.berlinoise && z + eps >= d.H) return { eG: 0, eQ: 0, eau: 0, butee };
   return { eG, eQ: terre(qG + qQ) - eG, eau: ua - up, butee };
 }
 
@@ -665,6 +688,8 @@ function chargesElements(d: DonneesParoi, j: Jeu, zn: number[], L: number): { A:
   }
   const coin = anglesCoin(d, j);
   const supp = (z: number, eps: number): number => {
+    // Berlinoise (T2) : surcharges et pressions imposees nulles sous le fond de fouille.
+    if (d.berlinoise && z + eps >= d.H) return 0;
     let s = 0;
     for (const c of d.charges) {
       const g = c.nature === 'permanente' ? j.gG : j.gQ;
@@ -963,6 +988,13 @@ function controler(d: DonneesParoi): void {
   pos(d.EI, 'Rigidité EI');
   pos(d.EA, 'Rigidité EA');
   if (d.L <= d.H) throw new Error('La longueur de la paroi doit dépasser la hauteur retenue.');
+  if (d.berlinoise) {
+    pos(d.berlinoise.largeur, 'Largeur d’appui des profilés');
+    pos(d.berlinoise.entraxe, 'Entraxe des profilés');
+    if (d.berlinoise.largeur > d.berlinoise.entraxe) {
+      throw new Error('La largeur d’appui des profilés ne peut pas dépasser leur entraxe.');
+    }
+  }
   const tl = teteLibre(d);
   if (!(Number.isFinite(tl) && tl >= 0 && tl < d.H)) {
     throw new Error('Tête au-dessus du terrain : entre 0 et la hauteur retenue (m).');

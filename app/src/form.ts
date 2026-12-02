@@ -66,6 +66,8 @@ export interface Saisie {
   generation: '1re' | '2e'; cc: string; approche2: string; profil: string; approche1: string; risque: string;
   gG: string; gQ: string; gPhi: string; gC: string; gCu: string; gRe: string;
   profilParoi: string; nuance: string; entraxeProfils: string;
+  /** Largeur d'appui b des profilés de berlinoise (m), vide : paroi continue (T2) ; absente des fichiers anciens. */
+  largeurAppui: string;
   /** Type de paroi (etape 16) : absent des fichiers anciens, berlinoise par defaut. */
   typeParoi: string;
   /** Panneau de paroi moulee (etape 16), en chaines ; lu seulement pour ce type. */
@@ -142,7 +144,7 @@ export function saisieParDefaut(): Saisie {
     charges: [nouvelleCharge()],
     generation: '2e', cc: 'CC2', approche2: 'a+b', profil: 'recommande', approche1: 'DA1', risque: 'normal',
     gG: '', gQ: '', gPhi: '', gC: '', gCu: '', gRe: '',
-    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5',
+    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5', largeurAppui: '',
     typeParoi: 'berlinoise', epaisseurPanneau: '0,6', fckPanneau: '30', fykPanneau: '500',
     aTerrePanneau: '0,06', aFouillePanneau: '0,06', AsTerrePanneau: '1500', AsFouillePanneau: '1500',
     diametrePieux: '0,8', entraxePieux: '1,2', fckPieux: '30', fykPieux: '500',
@@ -276,6 +278,17 @@ function entraxeProfils(brut: string): number {
   const v = nb(brut, T('Entraxe des profilés', 'Pile spacing'));
   if (!(v > 0)) throw new Refus(T('L’entraxe des profilés doit être strictement positif.', 'The pile spacing must be strictly positive.'));
   return v;
+}
+
+/** Berlinoise : largeur d'appui des profilés et entraxe ; null hors berlinoise ou champ vide (T2). */
+function berlinoiseLue(s: Saisie): { largeur: number; entraxe: number } | null {
+  if (s.typeParoi !== 'berlinoise' || vide(s.largeurAppui ?? '')) return null;
+  const largeur = nb(s.largeurAppui, T('Largeur d’appui des profilés', 'Pile bearing width'));
+  const entraxe = entraxeProfils(s.entraxeProfils);
+  if (!(largeur > 0 && largeur <= entraxe)) {
+    throw new Refus(T('La largeur d’appui des profilés doit être strictement positive et ne pas dépasser leur entraxe.', 'The pile bearing width must be strictly positive and not exceed the pile spacing.'));
+  }
+  return { largeur, entraxe };
 }
 
 /**
@@ -521,6 +534,7 @@ export function lireSaisie(s: Saisie): Lecture {
       modifications: lireModifications(s),
       fouille: lireFouille(s),
       poidsParoi: lirePoids(s),
+      berlinoise: berlinoiseLue(s),
     };
     return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), pieu: lirePieu(s), palplanche: lirePalplanche(s), blindage: lireBlindage(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true, rigidite: rig.origine } };
   } catch (e) {
@@ -537,6 +551,12 @@ export function lireSaisie(s: Saisie): Lecture {
  */
 export function verifier(c: Calcul): Resultat {
   const r = verifierParoi(c.donnees);
+  if (c.donnees.berlinoise) {
+    r.alertes.push(T(
+      'Berlinoise : butée selon la DIN 4085:2017 (profilés sans chevauchement, plus petite de la valeur spatiale et de la valeur continue) ; le classeur Excel calcule une paroi continue.',
+      'Soldier-pile wall: passive resistance per DIN 4085:2017 (piles without overlap, lower of the spatial and continuous values); the Excel workbook computes a continuous wall.',
+    ));
+  }
   let kranz: ResultatKranz[] = [];
   // Kranz et stabilite generale supposent le terrain a la tete : non calcules avec une tete libre (T7).
   const teteLibre = (c.donnees.teteLibre ?? 0) > 0;
