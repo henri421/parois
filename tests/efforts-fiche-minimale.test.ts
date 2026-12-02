@@ -36,7 +36,7 @@ describe('D3 gradient hydraulique', () => {
         avant = m;
       }
     }
-  });
+  }, 60_000); // 232 calculs complets (fiche comprise) : bien plus de 5 s sur une machine chargee.
   it('fiche minimale : butee juste suffisante (taux > 1 juste au-dessus, <= 1 juste au-dessous)', () => {
     for (const [k, x] of verifierParoi(console3(12)).combinaisons.entries()) {
       const f = x.ficheMinimale as number;
