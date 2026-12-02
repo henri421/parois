@@ -8,7 +8,7 @@ import { verifierPieuArme, type ResultatPieuArme } from '../../src/pieux-secants
 import { verifierPalplancheParoi, type ResultatPalplancheParoi } from '../../src/palplanches';
 import { verifierFond, type ResultatFond } from '../../src/fond';
 import type { ResultatPhases } from '../../src/phases';
-import type { ResultatParoi } from '../../src/parois';
+import type { ResultatParoi, Surlongueur } from '../../src/parois';
 import type { FacteurGlobal } from '../../src/global';
 import type { ResultatKranz } from '../../src/kranz';
 import type { ResultatStabiliteParoi } from '../../src/stabilite';
@@ -24,6 +24,19 @@ const txt = (s: string): string => notationHtml(phrase(s));
 /** Source d un coefficient : les sources ILNAS (annexe LU) par traduireSource, les autres par phrase. */
 export const sourceAffichee = (s: string): string => (s.startsWith('ILNAS') ? traduireSource(s) : phrase(s));
 const ligne = (symbole: string, libelle: string, valeur: string): LigneResultat => ({ symbole, libelle, valeur });
+
+/** Surlongueur de fiche (T5) : pied theorique, surlongueur et, en Lackner, C_h,d et e_ph,C,d avec la reference EAB. */
+const lignesSurlongueur = (s: Surlongueur): LigneResultat[] => {
+  const ref = s.mode === 'lackner' ? 'EAB R 26, 6' : 'EAB R 25, 7 / R 26, 5';
+  return [
+    ligne('t_1', T('Pied théorique encastré', 'Theoretical toe depth, fixed toe'), `${aff(s.t1, 2)} m`),
+    ligne('Δt_1', T(`Surlongueur de fiche (${ref})`, `Embedment extension (${ref})`), `${aff(s.delta, 2)} m`),
+    ...(s.Ch === null || s.ephC === null ? [] : [
+      ligne('C_h,d', T('Effort tranchant au pied théorique', 'Shear force at the theoretical toe'), `${aff(s.Ch, 1)} kN/m`),
+      ligne('e_ph,C,d', T('Contrainte passive de calcul au pied théorique', 'Design passive stress at the theoretical toe'), `${aff(s.ephC, 1)} kN/m²`),
+    ]),
+  ];
+};
 
 export const hypotheses = (): string[] => [
   T('Équilibre limite : poussée et butée pleinement développées (D.8) ; pour une fiche supérieure au minimum, la butée est réduite d’un même facteur pour rétablir l’équilibre.',
@@ -575,6 +588,7 @@ export function blocsResultat(r: Resultat): BlocResultat[] {
       lignes: [
         ligne(T('taux', 'ratio'), mob, tauxAffiche(x.mobilisation)),
         ligne('d_min', T('Fiche minimale', 'Minimum embedment'), x.ficheMinimale === null ? T('aucune', 'none') : `${aff(x.ficheMinimale, 2)} m`),
+        ...(x.surlongueur === null ? [] : lignesSurlongueur(x.surlongueur)),
         ...(x.aLongueurSaisie === null ? [] : [ligne('L_c', T('Longueur de calcul des efforts (H + fiche minimale)', 'Length used for action effects (H + minimum embedment)'), `${aff(x.longueurCalcul, 2)} m`)]),
         ligne('M_max', T('Moment maximal', 'Maximum moment'), `${aff(x.Mmax, 1)} kN·m/m`),
         ligne('V_max', T('Effort tranchant maximal', 'Maximum shear force'), `${aff(x.Vmax, 1)} kN/m`),

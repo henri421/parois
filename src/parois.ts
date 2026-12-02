@@ -149,6 +149,23 @@ export interface DonneesParoi {
    * null : inchange. Sans effet sur les couches sans cohesion (R 4, 4 a).
    */
   pousseeMinimale?: { mode: 'phi'; phiEquiv: number } | { mode: 'kah'; kah: number } | null;
+  /**
+   * Surlongueur de fiche du pied encastre (T5) : 'forfait' (absent = forfait, 0,20 t1 de l'EAB R 25, 7 et R 26, 5)
+   * ou 'lackner' (EAB R 26, 6, palplanches et parois moulees ; refuse pour la berlinoise).
+   */
+  surlongueur?: 'forfait' | 'lackner';
+}
+
+/** Surlongueur de fiche rendue par combinaison (T5). delta est deja multipliee par le degre d'encastrement. */
+export interface Surlongueur {
+  mode: 'forfait' | 'lackner';
+  /** Pied theorique encastre (m sous le fond de fouille). */
+  t1: number;
+  delta: number;
+  /** Effort tranchant au pied theorique, gE compris (kN/m) ; null en forfait. */
+  Ch: number | null;
+  /** Contrainte passive de calcul au pied theorique (kN/m2) ; null en forfait. */
+  ephC: number | null;
 }
 
 export interface CoefficientApplique {
@@ -197,6 +214,8 @@ export interface ResultatCombinaison {
   longueurCalcul: number;
   /** Memes efforts a la longueur saisie, pour information ; null si longueurCalcul = L. */
   aLongueurSaisie: { Mmax: number; Vmax: number; Nmax: number; appuis: ResultatAppui[] } | null;
+  /** Surlongueur de fiche (T5) ; null si le pied n'est pas encastre. */
+  surlongueur: Surlongueur | null;
 }
 
 export interface ResultatParoi {
@@ -914,15 +933,19 @@ function resoudrePortique(d: DonneesParoi, j: Jeu, Ls: number, L: number, encast
 // Etat pour un degre d'encastrement, longueur minimale
 // -------------------------------------------------------------------------------------------------
 
-function structureEncastree(H: number, L: number): number {
-  return H + (L - H) / 1.2;
+/** Rapport longueur de fiche / pied theorique du forfait (EAB : fiche = 1,2 t1). */
+const RHO_FORFAIT = 1.2;
+
+/** Structure encastree equivalente : le pied theorique est a H + (L - H) / rho. */
+function structureEncastree(H: number, L: number, rho: number = RHO_FORFAIT): number {
+  return H + (L - H) / rho;
 }
 
-function etatPour(d: DonneesParoi, j: Jeu, L: number, g: number): Etat {
+function etatPour(d: DonneesParoi, j: Jeu, L: number, g: number, rho: number = RHO_FORFAIT): Etat {
   if (g <= 0) return resoudrePortique(d, j, L, L, false);
-  if (g >= 1) return resoudrePortique(d, j, structureEncastree(d.H, L), L, true);
+  if (g >= 1) return resoudrePortique(d, j, structureEncastree(d.H, L, rho), L, true);
   const e0 = resoudrePortique(d, j, L, L, false);
-  const e1 = resoudrePortique(d, j, structureEncastree(d.H, L), L, true);
+  const e1 = resoudrePortique(d, j, structureEncastree(d.H, L, rho), L, true);
   const lire = (z: number, c: Courbes, v: number[]): number => {
     if (z > c.z[c.z.length - 1]) return 0;
     for (let i = 1; i < c.z.length; i += 1) {
@@ -980,13 +1003,60 @@ function ficheLimite(d: DonneesParoi, j: Jeu, encastre: boolean): number | null 
   return (bas + haut) / 2 - d.H;
 }
 
-function ficheMinimale(d: DonneesParoi, j: Jeu): number | null {
+/**
+ * Contrainte passive de calcul e_phC,d au pied theorique z (EAB R 26, 6, Lackner) : cote terres, contrainte
+ * effective, surcharges permanentes seules (repartie), divisee par gRe. Phi nul : Kp = 1, Kpc = 2.
+ */
+function ephCLackner(d: DonneesParoi, j: Jeu, z: number, L: number): number {
+  const c = coucheEn(d, z + 1e-7);
+  const i = gradientHydraulique(d, L);
+  const ua = GAMMA_W * Math.max(0, z - d.eau.zTerre) * (1 - i);
+  let qG = 0;
+  for (const ch of d.charges) if (ch.type === 'repartie' && ch.nature === 'permanente') qG += ch.q;
+  const sEff = poids(d, 0, z, d.eau.zTerre) - ua + qG;
+  const phiD = c.phi > 0 ? Math.atan(Math.tan(rad(c.phi)) / j.gPhi) : 0;
+  const cD = c.phi > 0 ? c.c / j.gC : c.c / j.gCu;
+  const Kp = phiD > 0 ? coefficientKq(phiD, 0, false) : 1;
+  const Kpc = phiD > 0 ? (Kp - 1) / Math.tan(phiD) : 2;
+  return (sEff * Kp + cD * Kpc) / j.gRe;
+}
+
+/** Fiche minimale d'une combinaison, sa surlongueur (T5) et le rho des efforts (fiche / pied theorique). */
+interface FicheCalculee {
+  fiche: number | null;
+  surlongueur: Surlongueur | null;
+  rho: number;
+}
+
+function ficheMinimale(d: DonneesParoi, j: Jeu): FicheCalculee {
   const g = d.degreEncastrement;
-  if (g <= 0) return ficheLimite(d, j, false);
-  if (g >= 1) return ficheLimite(d, j, true);
-  const d0 = ficheLimite(d, j, false);
+  if (g <= 0) return { fiche: ficheLimite(d, j, false), surlongueur: null, rho: RHO_FORFAIT };
   const d1 = ficheLimite(d, j, true);
-  return d0 === null || d1 === null ? null : (1 - g) * d0 + g * d1;
+  const d0 = g < 1 ? ficheLimite(d, j, false) : 0;
+  if (d1 === null || d0 === null) return { fiche: null, surlongueur: null, rho: RHO_FORFAIT };
+  // Pied theorique encastre : t1 = f1 / 1,2, identique dans les deux modes.
+  const t1 = d1 / RHO_FORFAIT;
+  if ((d.surlongueur ?? 'forfait') === 'forfait') {
+    return {
+      fiche: g >= 1 ? d1 : (1 - g) * d0 + g * d1,
+      surlongueur: { mode: 'forfait', t1, delta: g * (0.2 * t1), Ch: null, ephC: null },
+      rho: RHO_FORFAIT,
+    };
+  }
+  // Lackner (R 26, 6) : cisaillement au pied theorique de l'etat encastre a H + f1, e_phC,d au meme pied.
+  const Lf = d.H + d1;
+  const etat = resoudrePortique(d, j, structureEncastree(d.H, Lf), Lf, true);
+  const V = etat.courbes.V;
+  const Ch = j.gE * Math.abs(V[V.length - 1]);
+  const ephC = ephCLackner(d, j, d.H + t1, Lf);
+  if (!(ephC > 0)) return { fiche: null, surlongueur: null, rho: RHO_FORFAIT };
+  const deltaFixe = Math.max(0.1 * t1, Ch / (2 * ephC));
+  const fixe = t1 + deltaFixe;
+  return {
+    fiche: g >= 1 ? fixe : (1 - g) * d0 + g * fixe,
+    surlongueur: { mode: 'lackner', t1, delta: g * deltaFixe, Ch, ephC },
+    rho: fixe / t1,
+  };
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -1015,6 +1085,13 @@ function controler(d: DonneesParoi): void {
   }
   if (pm?.mode === 'kah' && !(Number.isFinite(pm.kah) && pm.kah > 0 && pm.kah < 1)) {
     throw new Error('Poussée minimale : coefficient k_ah dans ]0 ; 1[.');
+  }
+  const sl: unknown = d.surlongueur;
+  if (sl !== undefined && sl !== 'forfait' && sl !== 'lackner') {
+    throw new Error('Surlongueur de fiche : forfait ou Lackner.');
+  }
+  if (d.surlongueur === 'lackner' && d.berlinoise) {
+    throw new Error('Surlongueur de Lackner : non applicable à la berlinoise (EAB R 25, 7) ; retenir le forfait.');
   }
   const tl = teteLibre(d);
   if (!(Number.isFinite(tl) && tl >= 0 && tl < d.H)) {
@@ -1062,10 +1139,14 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
   controler(d);
   const alertes: string[] = [];
   const liste = jeux(d.norme).map((j) => appliquerModifications(j, d.modifications));
+  // rho des efforts de chaque combinaison (T5), dans l'ordre de combinaisons.
+  const rhos: number[] = [];
   const combinaisons: ResultatCombinaison[] = liste.map((j) => {
     const f = j.gE;
+    const fm = ficheMinimale(d, j);
+    rhos.push(fm.rho);
     const efforts = (L: number) => {
-      const e = etatPour(d, j, L, d.degreEncastrement);
+      const e = etatPour(d, j, L, d.degreEncastrement, fm.rho);
       const courbes: Courbes = {
         z: e.courbes.z,
         q: e.courbes.q.map((v) => v * f),
@@ -1083,7 +1164,7 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
       };
     };
     const saisie = efforts(d.L);
-    const fiche = ficheMinimale(d, j);
+    const fiche = fm.fiche;
     // Paroi plus longue que necessaire : efforts a H + fiche minimale (butee pleinement mobilisee).
     const raccourcie = d.efforts === 'fiche-minimale' && fiche !== null && saisie.phi < 1 && d.H + fiche < d.L - 1e-3;
     const Lc = raccourcie ? d.H + fiche + 1e-6 : d.L;
@@ -1100,11 +1181,13 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
       coefficients: j.coefficients,
       longueurCalcul: Lc,
       aLongueurSaisie: raccourcie ? { Mmax: saisie.Mmax, Vmax: saisie.Vmax, Nmax: saisie.Nmax, appuis: saisie.appuis } : null,
+      surlongueur: fm.surlongueur,
     };
   });
   const g = combinaisons.reduce((a, b) => (b.mobilisation > a.mobilisation ? b : a));
   const Lservice = Math.max(...combinaisons.map((c) => c.longueurCalcul));
-  const es = etatPour(d, SERVICE, Lservice, d.degreEncastrement);
+  // Service : rho de la combinaison la plus mobilisee.
+  const es = etatPour(d, SERVICE, Lservice, d.degreEncastrement, rhos[combinaisons.indexOf(g)]);
   let wMax = 0;
   let zWMax = 0;
   es.w.forEach((v, i) => {

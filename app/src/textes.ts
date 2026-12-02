@@ -15,6 +15,8 @@ const EXACTES: Record<string, string> = {
   'Au moins une couche est requise.': 'At least one layer is required.',
   'Part de K0 : entre 0 et 1.': 'Share of K0: between 0 and 1.',
   'Degré d’encastrement : entre 0 et 1.': 'Degree of toe fixity: between 0 and 1.',
+  'Surlongueur de fiche : forfait ou Lackner.': 'Embedment extension: fixed allowance or Lackner.',
+  'Surlongueur de Lackner : non applicable à la berlinoise (EAB R 25, 7) ; retenir le forfait.': 'Lackner embedment extension: not applicable to soldier-pile walls (EAB R 25, 7); keep the fixed allowance.',
   'Sans appui porteur, le pied doit être encastré à 100 % (console).': 'Without a load-bearing support, the toe must be 100 % fixed (cantilever).',
   'Charge en bande : distance positive et largeur strictement positive.': 'Strip load: positive distance and strictly positive width.',
   'Pression imposée : z2 doit dépasser z1.': 'Imposed pressure: z2 must exceed z1.',
