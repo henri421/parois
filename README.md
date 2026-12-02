@@ -24,6 +24,7 @@ Page publiée : <https://henri421.github.io/parois/>.
 - **Stabilité générale du site** en option : Bishop, cercles passant sous le pied, tirants comptés selon leur scellement.
 - **Méthode classique** en option : coefficient global sur tan φ′, c′ et c_u (1,6 par défaut).
 - **Sorties** : note de calcul HTML et PDF, coupe (SVG), résultats (CSV), saisie enregistrée (JSON).
+- **Aide sur chaque champ** : au survol du libellé, au focus clavier ou d'un toucher, une infobulle dit ce que vaut la donnée, l'ordre de grandeur usuel et sa source (k tan δ, K imposés, poussée minimale de l'EAB, surlongueur forfait ou Lackner, encastrement du pied…), en français et en anglais.
 
 ## Hors périmètre de cette version
 

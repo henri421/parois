@@ -23,85 +23,85 @@
 
           <fieldset>
             <legend>Wall and excavation</legend>
-            <label class="ligne"><span>Retained height H (m)</span><input type="text" inputmode="decimal" data-champ="H" /></label>
-            <label class="ligne"><span>Total length L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
-            <label class="ligne"><span>Wall head above ground (m)</span><input type="text" inputmode="decimal" data-champ="teteLibre" /></label>
-            <label class="ligne"><span>Stiffness EI (kN·m²/m, empty: computed)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
-            <label class="ligne"><span>Stiffness EA (kN/m, empty: computed)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
-            <label class="ligne"><span>Share of concrete stiffness kept (0 to 1, empty: 1)</span><input type="text" inputmode="decimal" data-champ="alphaRigidite" /></label>
+            <label class="ligne"><span data-aide="H">Retained height H (m)</span><input type="text" inputmode="decimal" data-champ="H" /></label>
+            <label class="ligne"><span data-aide="L">Total length L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
+            <label class="ligne"><span data-aide="teteLibre">Wall head above ground (m)</span><input type="text" inputmode="decimal" data-champ="teteLibre" /></label>
+            <label class="ligne"><span data-aide="EI">Stiffness EI (kN·m²/m, empty: computed)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
+            <label class="ligne"><span data-aide="EA">Stiffness EA (kN/m, empty: computed)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
+            <label class="ligne"><span data-aide="alphaRigidite">Share of concrete stiffness kept (0 to 1, empty: 1)</span><input type="text" inputmode="decimal" data-champ="alphaRigidite" /></label>
             <span class="source">Empty EI and EA: computed from the wall type (concrete: E<sub>cm</sub> from EC2, times the share kept for cracking or creep, often 0.5 to 0.7; steel: E = 210 GPa). Sheet piles: enter them.</span>
-            <label class="ligne"><span>Wall type</span><select data-champ="typeParoi"><option value="berlinoise">Soldier-pile wall</option><option value="paroi-moulee">Cast-in-place wall panel (reinforced concrete)</option><option value="pieux-secants">Reinforced secant piles</option><option value="palplanches">Steel sheet piles</option></select></label>
+            <label class="ligne"><span data-aide="typeParoi">Wall type</span><select data-champ="typeParoi"><option value="berlinoise">Soldier-pile wall</option><option value="paroi-moulee">Cast-in-place wall panel (reinforced concrete)</option><option value="pieux-secants">Reinforced secant piles</option><option value="palplanches">Steel sheet piles</option></select></label>
             <div data-si-type="berlinoise">
-              <label class="ligne"><span>Soldier pile section</span><input type="text" data-champ="profilParoi" placeholder="none" /></label>
+              <label class="ligne"><span data-aide="profilParoi">Soldier pile section</span><input type="text" data-champ="profilParoi" placeholder="none" /></label>
             </div>
-            <label class="ligne"><span>Steel grade (sections, struts, walers)</span><select data-champ="nuance"><option value="S235">S235</option><option value="S275">S275</option><option value="S355">S355</option><option value="S420">S420</option><option value="S460">S460</option></select></label>
+            <label class="ligne"><span data-aide="nuance">Steel grade (sections, struts, walers)</span><select data-champ="nuance"><option value="S235">S235</option><option value="S275">S275</option><option value="S355">S355</option><option value="S420">S420</option><option value="S460">S460</option></select></label>
             <div data-si-type="berlinoise">
-              <label class="ligne"><span>Pile spacing (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
-              <label class="ligne"><span>Pile bearing width (m, empty: continuous wall)</span><input type="text" inputmode="decimal" data-champ="largeurAppui" /></label>
+              <label class="ligne"><span data-aide="entraxeProfils">Pile spacing (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
+              <label class="ligne"><span data-aide="largeurAppui">Pile bearing width (m, empty: continuous wall)</span><input type="text" inputmode="decimal" data-champ="largeurAppui" /></label>
             </div>
             <div data-si-type="berlinoise">
-              <label class="ligne"><span>Lining</span><select data-champ="blindage"><option value="aucun">None</option><option value="beton-projete">Shotcrete</option></select></label>
+              <label class="ligne"><span data-aide="blindage">Lining</span><select data-champ="blindage"><option value="aucun">None</option><option value="beton-projete">Shotcrete</option></select></label>
               <div data-si-blindage="beton-projete">
-                <label class="ligne"><span>Lining thickness (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurBlindage" /></label>
-                <label class="ligne"><span>Shotcrete characteristic strength fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckBlindage" /></label>
-                <label class="ligne"><span>Mesh yield strength fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykBlindage" /></label>
-                <label class="ligne"><span>Mesh reinforcement, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsBlindage" /></label>
-                <label class="ligne"><span>Mesh cover to axis, excavation side, a (m)</span><input type="text" inputmode="decimal" data-champ="enrobageBlindage" /></label>
-                <label class="ligne"><span>Arching factor η (0 to 1, empty: 1)</span><input type="text" inputmode="decimal" data-champ="etaBlindage" /></label>
+                <label class="ligne"><span data-aide="epaisseurBlindage">Lining thickness (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurBlindage" /></label>
+                <label class="ligne"><span data-aide="fckBlindage">Shotcrete characteristic strength fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckBlindage" /></label>
+                <label class="ligne"><span data-aide="fykBlindage">Mesh yield strength fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykBlindage" /></label>
+                <label class="ligne"><span data-aide="AsBlindage">Mesh reinforcement, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsBlindage" /></label>
+                <label class="ligne"><span data-aide="enrobageBlindage">Mesh cover to axis, excavation side, a (m)</span><input type="text" inputmode="decimal" data-champ="enrobageBlindage" /></label>
+                <label class="ligne"><span data-aide="etaBlindage">Arching factor η (0 to 1, empty: 1)</span><input type="text" inputmode="decimal" data-champ="etaBlindage" /></label>
                 <span class="source">1 m band between flanges, span = spacing − flange width. One mesh on the excavation side (face in tension at mid-span). Pressure: max of q between 0 and H, times η. No shear links.</span>
               </div>
             </div>
             <div data-si-type="paroi-moulee">
-              <label class="ligne"><span>Panel thickness (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurPanneau" /></label>
-              <label class="ligne"><span>Concrete characteristic strength fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPanneau" /></label>
-              <label class="ligne"><span>Steel yield strength fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPanneau" /></label>
-              <label class="ligne"><span>Cover, earth side, a (m)</span><input type="text" inputmode="decimal" data-champ="aTerrePanneau" /></label>
-              <label class="ligne"><span>Cover, excavation side, a (m)</span><input type="text" inputmode="decimal" data-champ="aFouillePanneau" /></label>
-              <label class="ligne"><span>Reinforcement, earth side, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsTerrePanneau" /></label>
-              <label class="ligne"><span>Reinforcement, excavation side, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsFouillePanneau" /></label>
+              <label class="ligne"><span data-aide="epaisseurPanneau">Panel thickness (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurPanneau" /></label>
+              <label class="ligne"><span data-aide="fckPanneau">Concrete characteristic strength fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPanneau" /></label>
+              <label class="ligne"><span data-aide="fykPanneau">Steel yield strength fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPanneau" /></label>
+              <label class="ligne"><span data-aide="aTerrePanneau">Cover, earth side, a (m)</span><input type="text" inputmode="decimal" data-champ="aTerrePanneau" /></label>
+              <label class="ligne"><span data-aide="aFouillePanneau">Cover, excavation side, a (m)</span><input type="text" inputmode="decimal" data-champ="aFouillePanneau" /></label>
+              <label class="ligne"><span data-aide="AsTerrePanneau">Reinforcement, earth side, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsTerrePanneau" /></label>
+              <label class="ligne"><span data-aide="AsFouillePanneau">Reinforcement, excavation side, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsFouillePanneau" /></label>
               <span class="source">1 m panel. Positive moment: earth face in tension; negative moment: excavation face in tension. No shear reinforcement.</span>
             </div>
             <div data-si-type="pieux-secants">
-              <label class="ligne"><span>Pile diameter D (m)</span><input type="text" inputmode="decimal" data-champ="diametrePieux" /></label>
-              <label class="ligne"><span>Piles counted per reinforced spacing (empty: 1, reinforced only)</span><input type="text" inputmode="decimal" data-champ="pieuxParEntraxe" /></label>
-              <label class="ligne"><span>Spacing of reinforced piles (m)</span><input type="text" inputmode="decimal" data-champ="entraxePieux" /></label>
-              <label class="ligne"><span>Concrete characteristic strength fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPieux" /></label>
-              <label class="ligne"><span>Steel yield strength fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPieux" /></label>
-              <label class="ligne"><span>Number of bars in the cage</span><input type="text" inputmode="numeric" data-champ="nBarresPieux" /></label>
-              <label class="ligne"><span>Bar diameter φ (mm)</span><input type="text" inputmode="decimal" data-champ="phiBarresPieux" /></label>
-              <label class="ligne"><span>Cover to bar axis c (m)</span><input type="text" inputmode="decimal" data-champ="enrobagePieux" /></label>
-              <label class="ligne"><span>Links, diameter φ<sub>w</sub> (mm), optional</span><input type="text" inputmode="decimal" data-champ="phiCadresPieux" /></label>
-              <label class="ligne"><span>Links, spacing s (m), optional</span><input type="text" inputmode="decimal" data-champ="pasCadresPieux" /></label>
+              <label class="ligne"><span data-aide="diametrePieux">Pile diameter D (m)</span><input type="text" inputmode="decimal" data-champ="diametrePieux" /></label>
+              <label class="ligne"><span data-aide="pieuxParEntraxe">Piles counted per reinforced spacing (empty: 1, reinforced only)</span><input type="text" inputmode="decimal" data-champ="pieuxParEntraxe" /></label>
+              <label class="ligne"><span data-aide="entraxePieux">Spacing of reinforced piles (m)</span><input type="text" inputmode="decimal" data-champ="entraxePieux" /></label>
+              <label class="ligne"><span data-aide="fckPieux">Concrete characteristic strength fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPieux" /></label>
+              <label class="ligne"><span data-aide="fykPieux">Steel yield strength fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPieux" /></label>
+              <label class="ligne"><span data-aide="nBarresPieux">Number of bars in the cage</span><input type="text" inputmode="numeric" data-champ="nBarresPieux" /></label>
+              <label class="ligne"><span data-aide="phiBarresPieux">Bar diameter φ (mm)</span><input type="text" inputmode="decimal" data-champ="phiBarresPieux" /></label>
+              <label class="ligne"><span data-aide="enrobagePieux">Cover to bar axis c (m)</span><input type="text" inputmode="decimal" data-champ="enrobagePieux" /></label>
+              <label class="ligne"><span data-aide="phiCadresPieux">Links, diameter φ<sub>w</sub> (mm), optional</span><input type="text" inputmode="decimal" data-champ="phiCadresPieux" /></label>
+              <label class="ligne"><span data-aide="pasCadresPieux">Links, spacing s (m), optional</span><input type="text" inputmode="decimal" data-champ="pasCadresPieux" /></label>
               <span class="source">M and V per pile: values per metre of wall × spacing of reinforced piles. Without links, V<sub>Rd,c</sub> only. Unreinforced piles play no part in this check.</span>
             </div>
             <div data-si-type="palplanches">
-              <label class="ligne"><span>Sheet pile name</span><input type="text" data-champ="nomPalplanche" /></label>
-              <label class="ligne"><span>Shape</span><select data-champ="formePalplanche"><option value="Z">Z</option><option value="U">U</option></select></label>
-              <label class="ligne"><span>Elastic modulus W<sub>el</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WelPalplanche" /></label>
-              <label class="ligne"><span>Plastic modulus W<sub>pl</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WplPalplanche" /></label>
-              <label class="ligne"><span>Shear area A<sub>v</sub> (cm²/m)</span><input type="text" inputmode="decimal" data-champ="AvPalplanche" /></label>
-              <label class="ligne"><span>Section class (1, 2 or 3)</span><input type="text" inputmode="numeric" data-champ="classePalplanche" /></label>
-              <label class="ligne"><span>Yield strength f<sub>y</sub> (MPa)</span><input type="text" inputmode="decimal" data-champ="fyPalplanche" /></label>
-              <label class="ligne"><span>Interlock reduction β<sub>B</sub>, optional</span><input type="text" inputmode="decimal" data-champ="betaPalplanche" /></label>
+              <label class="ligne"><span data-aide="nomPalplanche">Sheet pile name</span><input type="text" data-champ="nomPalplanche" /></label>
+              <label class="ligne"><span data-aide="formePalplanche">Shape</span><select data-champ="formePalplanche"><option value="Z">Z</option><option value="U">U</option></select></label>
+              <label class="ligne"><span data-aide="WelPalplanche">Elastic modulus W<sub>el</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WelPalplanche" /></label>
+              <label class="ligne"><span data-aide="WplPalplanche">Plastic modulus W<sub>pl</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WplPalplanche" /></label>
+              <label class="ligne"><span data-aide="AvPalplanche">Shear area A<sub>v</sub> (cm²/m)</span><input type="text" inputmode="decimal" data-champ="AvPalplanche" /></label>
+              <label class="ligne"><span data-aide="classePalplanche">Section class (1, 2 or 3)</span><input type="text" inputmode="numeric" data-champ="classePalplanche" /></label>
+              <label class="ligne"><span data-aide="fyPalplanche">Yield strength f<sub>y</sub> (MPa)</span><input type="text" inputmode="decimal" data-champ="fyPalplanche" /></label>
+              <label class="ligne"><span data-aide="betaPalplanche">Interlock reduction β<sub>B</sub>, optional</span><input type="text" inputmode="decimal" data-champ="betaPalplanche" /></label>
               <span class="source">Values entered per metre of wall (no catalogue). M and V: envelope per metre of wall. Class 4 not covered.</span>
             </div>
-            <label class="ligne"><span>Toe fixity (%)</span><input type="text" inputmode="decimal" data-champ="degre" /></label>
+            <label class="ligne"><span data-aide="degre">Toe fixity (%)</span><input type="text" inputmode="decimal" data-champ="degre" /></label>
             <span class="source">0 %: free toe. 100 %: fixed toe, embedment increased by 20 %.</span>
-            <label class="ligne"><span>Embedment extension (fixed toe)</span>
+            <label class="ligne"><span data-aide="surlongueur">Embedment extension (fixed toe)</span>
               <select data-champ="surlongueur">
                 <option value="forfait">20 % of t1 (fixed allowance)</option>
                 <option value="lackner">Lackner, Cₕ/(2 eₚₕ,C) (sheet piles, diaphragm walls)</option>
               </select>
             </label>
-            <label class="ligne"><span>Passive resistance (coefficient K<sub>p</sub>)</span>
+            <label class="ligne"><span data-aide="methodeButee">Passive resistance (coefficient K<sub>p</sub>)</span>
               <select data-champ="methodeButee">
                 <option value="courbe">Curved slip surfaces</option>
                 <option value="plane">Coulomb plane slip surfaces (DIN 4085, EAB R 19: φ ≤ 35°, δₚ ≤ 2/3 φ)</option>
               </select>
             </label>
-            <label class="ligne"><span>Excavation width B (m)</span><input type="text" inputmode="decimal" data-champ="largeurFouille" placeholder="not given" /></label>
-            <label class="ligne"><span>Excavation length (m)</span><input type="text" inputmode="decimal" data-champ="longueurFouille" placeholder="infinite" /></label>
-            <label class="ligne"><span>Wall weight (kN/m)</span><input type="text" inputmode="decimal" data-champ="poidsParoi" placeholder="0" /></label>
+            <label class="ligne"><span data-aide="largeurFouille">Excavation width B (m)</span><input type="text" inputmode="decimal" data-champ="largeurFouille" placeholder="not given" /></label>
+            <label class="ligne"><span data-aide="longueurFouille">Excavation length (m)</span><input type="text" inputmode="decimal" data-champ="longueurFouille" placeholder="infinite" /></label>
+            <label class="ligne"><span data-aide="poidsParoi">Wall weight (kN/m)</span><input type="text" inputmode="decimal" data-champ="poidsParoi" placeholder="0" /></label>
             <div class="boutons"><button type="button" data-action="trouver-fiche">Find the minimum embedment</button></div>
           </fieldset>
 
@@ -113,17 +113,17 @@
 
           <fieldset>
             <legend>Construction phases</legend>
-            <label class="ligne"><span>Phased calculation</span><input type="checkbox" data-champ="phasage" /></label>
+            <label class="ligne"><span data-aide="phasage">Phased calculation</span><input type="checkbox" data-champ="phasage" /></label>
             <div data-role="phases"></div>
           </fieldset>
 
           <fieldset>
             <legend>Active and passive pressure</legend>
-            <label class="ligne"><span>Share of K<sub>0</sub> (0 = K<sub>a</sub>, 1 = K<sub>0</sub>)</span><input type="text" inputmode="decimal" data-champ="partK0" /></label>
-            <label class="ligne"><span>Minimum earth pressure: equivalent friction angle φ (°, empty: not applied)</span><input type="text" inputmode="decimal" data-champ="phiEquiv" /></label>
-            <label class="ligne"><span>Minimum earth pressure: k<sub>ah</sub> (empty: not applied)</span><input type="text" inputmode="decimal" data-champ="kahMin" /></label>
-            <label class="coche"><input type="checkbox" data-champ="minimaleSiKaImpose" /> Minimum earth pressure also applied to layers with imposed K<sub>a</sub></label>
-            <label class="ligne"><span>Redistribution</span>
+            <label class="ligne"><span data-aide="partK0">Share of K<sub>0</sub> (0 = K<sub>a</sub>, 1 = K<sub>0</sub>)</span><input type="text" inputmode="decimal" data-champ="partK0" /></label>
+            <label class="ligne"><span data-aide="phiEquiv">Minimum earth pressure: equivalent friction angle φ (°, empty: not applied)</span><input type="text" inputmode="decimal" data-champ="phiEquiv" /></label>
+            <label class="ligne"><span data-aide="kahMin">Minimum earth pressure: k<sub>ah</sub> (empty: not applied)</span><input type="text" inputmode="decimal" data-champ="kahMin" /></label>
+            <label class="coche"><input type="checkbox" data-champ="minimaleSiKaImpose" /> <span data-aide="minimaleSiKaImpose">Minimum earth pressure also applied to layers with imposed K<sub>a</sub></span></label>
+            <label class="ligne"><span data-aide="forme">Redistribution</span>
               <select data-champ="forme">
                 <option value="aucune">None</option>
                 <option value="rectangle">Rectangle</option>
@@ -135,7 +135,7 @@
               </select>
             </label>
             <div data-si-forme="polygone">
-              <label class="ligne"><span>Points z/H:value</span><input type="text" data-champ="polygone" /></label>
+              <label class="ligne"><span data-aide="polygone">Points z/H:value</span><input type="text" data-champ="polygone" /></label>
               <span class="source">From z/H = 0 to 1, separated by “;”. Only the shape matters.</span>
             </div>
             <span class="source">The resultant is preserved. EAB and EAU: later version, from their sources.</span>
@@ -150,9 +150,9 @@
 
           <fieldset>
             <legend>Water</legend>
-            <label class="ligne"><span>Water table, retained side (m)</span><input type="text" inputmode="decimal" data-champ="zTerre" /></label>
-            <label class="ligne"><span>Water table, excavation side (m)</span><input type="text" inputmode="decimal" data-champ="zFouille" /></label>
-            <label class="coche"><input type="checkbox" data-champ="ecoulement" /> Flow around the toe, uniform head loss</label>
+            <label class="ligne"><span data-aide="zTerre">Water table, retained side (m)</span><input type="text" inputmode="decimal" data-champ="zTerre" /></label>
+            <label class="ligne"><span data-aide="zFouille">Water table, excavation side (m)</span><input type="text" inputmode="decimal" data-champ="zFouille" /></label>
+            <label class="coche"><input type="checkbox" data-champ="ecoulement" /> <span data-aide="ecoulement">Flow around the toe, uniform head loss</span></label>
           </fieldset>
 
           <fieldset>
@@ -163,10 +163,10 @@
 
           <fieldset>
             <legend>Classical method</legend>
-            <label class="case"><input type="checkbox" data-champ="methodeClassique" /> Compute the global factor</label>
-            <label class="ligne"><span>Required F</span><input type="text" inputmode="decimal" data-champ="FminSol" /></label>
+            <label class="case"><input type="checkbox" data-champ="methodeClassique" /> <span data-aide="methodeClassique">Compute the global factor</span></label>
+            <label class="ligne"><span data-aide="FminSol">Required F</span><input type="text" inputmode="decimal" data-champ="FminSol" /></label>
             <span class="source">Outside Eurocode. Usual value 1.6 on tan φ′. Slower calculation (about twenty wall calculations).</span>
-            <label class="case"><input type="checkbox" data-champ="stabilite" /> Check overall stability (circles below the toe)</label>
+            <label class="case"><input type="checkbox" data-champ="stabilite" /> <span data-aide="stabilite">Check overall stability (circles below the toe)</span></label>
             <span class="source">Anchors counted when their free and bond lengths are given; struts not counted.</span>
           </fieldset>
 
@@ -178,23 +178,23 @@
             </div>
             <p class="avertissement" data-role="bandeau-2e-gen" hidden></p>
             <div data-si-generation="2e">
-              <label class="ligne"><span>Consequence class</span><select data-champ="cc"><option>CC1</option><option>CC2</option><option>CC3</option></select></label>
-              <label class="ligne"><span>Approach</span><select data-champ="approche2"><option value="a+b">Materials: (a) + (b)</option><option value="d">Resistances: (d)</option></select></label>
+              <label class="ligne"><span data-aide="cc">Consequence class</span><select data-champ="cc"><option>CC1</option><option>CC2</option><option>CC3</option></select></label>
+              <label class="ligne"><span data-aide="approche2">Approach</span><select data-champ="approche2"><option value="a+b">Materials: (a) + (b)</option><option value="d">Resistances: (d)</option></select></label>
             </div>
             <div data-si-generation="1re">
-              <label class="ligne"><span>Normative profile</span><select data-champ="profil"><option value="recommande">Recommended</option><option value="anb">ANB 2022</option><option value="lu">Luxembourg (AN-LU:2020, to be checked)</option></select></label>
+              <label class="ligne"><span data-aide="profil">Normative profile</span><select data-champ="profil"><option value="recommande">Recommended</option><option value="anb">ANB 2022</option><option value="lu">Luxembourg (AN-LU:2020, to be checked)</option></select></label>
               <p class="avertissement" data-role="bandeau-annexe" hidden></p>
-              <div data-si-profil="recommande lu"><label class="ligne"><span>Approach</span><select data-champ="approche1"><option>DA1</option><option>DA2</option><option>DA3</option></select></label></div>
-              <div data-si-profil="anb"><label class="ligne"><span>Risk</span><select data-champ="risque"><option value="faible">Low</option><option value="normal">Normal</option><option value="eleve">High</option></select></label></div>
+              <div data-si-profil="recommande lu"><label class="ligne"><span data-aide="approche1">Approach</span><select data-champ="approche1"><option>DA1</option><option>DA2</option><option>DA3</option></select></label></div>
+              <div data-si-profil="anb"><label class="ligne"><span data-aide="risque">Risk</span><select data-champ="risque"><option value="faible">Low</option><option value="normal">Normal</option><option value="eleve">High</option></select></label></div>
             </div>
             <details>
               <summary>Editable factors</summary>
-              <label class="ligne"><span>γ<sub>G</sub></span><input type="text" inputmode="decimal" data-champ="gG" placeholder="library" /></label>
-              <label class="ligne"><span>γ<sub>Q</sub></span><input type="text" inputmode="decimal" data-champ="gQ" placeholder="library" /></label>
-              <label class="ligne"><span>γ<sub>tan φ</sub></span><input type="text" inputmode="decimal" data-champ="gPhi" placeholder="library" /></label>
-              <label class="ligne"><span>γ<sub>c</sub></span><input type="text" inputmode="decimal" data-champ="gC" placeholder="library" /></label>
-              <label class="ligne"><span>γ<sub>cu</sub></span><input type="text" inputmode="decimal" data-champ="gCu" placeholder="library" /></label>
-              <label class="ligne"><span>γ<sub>Re</sub></span><input type="text" inputmode="decimal" data-champ="gRe" placeholder="library" /></label>
+              <label class="ligne"><span data-aide="gG">γ<sub>G</sub></span><input type="text" inputmode="decimal" data-champ="gG" placeholder="library" /></label>
+              <label class="ligne"><span data-aide="gQ">γ<sub>Q</sub></span><input type="text" inputmode="decimal" data-champ="gQ" placeholder="library" /></label>
+              <label class="ligne"><span data-aide="gPhi">γ<sub>tan φ</sub></span><input type="text" inputmode="decimal" data-champ="gPhi" placeholder="library" /></label>
+              <label class="ligne"><span data-aide="gC">γ<sub>c</sub></span><input type="text" inputmode="decimal" data-champ="gC" placeholder="library" /></label>
+              <label class="ligne"><span data-aide="gCu">γ<sub>cu</sub></span><input type="text" inputmode="decimal" data-champ="gCu" placeholder="library" /></label>
+              <label class="ligne"><span data-aide="gRe">γ<sub>Re</sub></span><input type="text" inputmode="decimal" data-champ="gRe" placeholder="library" /></label>
               <span class="source">Any value entered applies to all combinations and is flagged in the note.</span>
             </details>
           </fieldset>

@@ -1,12 +1,13 @@
 /** Cablage de l'interface des parois. Ne calcule rien : tient la saisie, appelle le noyau par `form`. */
 
-import { avertissement2eGeneration, avertissementAnnexeLu, blocsEnTexte, definirLangue, langueDuDocument, noteDeCalculHtml, telechargerNotePdf, notationHtml, ouvrirOuTelecharger, resultatsEnCsv, svgAutonome, telecharger } from 'aedificium-ui';
+import { avertissement2eGeneration, avertissementAnnexeLu, blocsEnTexte, brancherAides, definirLangue, langueDuDocument, noteDeCalculHtml, telechargerNotePdf, notationHtml, ouvrirOuTelecharger, resultatsEnCsv, svgAutonome, telecharger } from 'aedificium-ui';
 import { coupeEtDiagrammes, dessinPhasage, kranzSvg, stabiliteSvg, type OptionsDessin } from './dessin';
 import { deltaPassifPropose, lireSaisie, longueurProposee, nouvelAppui, nouvelleCharge, phasesGenerees, relire, saisieParDefaut, serialiser, verifier, verifierPhasage, type Calcul, type Resultat, type Saisie } from './form';
 import type { ResultatPhases } from '../../src/phases';
 import { classeurDuCalcul, fichierExcel, TYPE_XLSX } from './excel';
 import { noteDuCalcul } from './note';
 import { appuisHtml, blocEntrees, blocsResultat, chargesHtml, couchesHtml, messageDErreur, nomCombinaison, phasesHtml, tableauPhasesHtml, verdictsHtml, verdictsPhasesHtml, voletsHtml } from './vue';
+import { aide } from './aides';
 import { T } from './textes';
 import './style.css';
 
@@ -35,6 +36,10 @@ const zones = {
   verdicts: exige<HTMLElement>('[data-role="verdicts"]'),
   volets: exige<HTMLElement>('[data-role="volets"]'),
 };
+// Infobulles d'aide des champs (aedificium-ui v1.24.0) : survol du libelle, focus au clavier, toucher.
+// Delegation sur le formulaire : les tableaux regeneres (couches, appuis, charges) gardent leur aide.
+brancherAides(formulaire, aide);
+
 const selectCombinaison = exige<HTMLSelectElement>('[data-role="combinaison"]');
 const champProjet = exige<HTMLInputElement>('[data-role="projet"]');
 const champElement = exige<HTMLInputElement>('[data-role="element"]');

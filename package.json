@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.1",
-    "aedificium-ui": "github:henri421/aedificium-ui#v1.23.2",
+    "aedificium-ui": "github:henri421/aedificium-ui#v1.24.0",
     "beton-ec2": "github:henri421/beton-ec2#v0.6.1",
     "sections-ec3": "github:henri421/sections-ec3#v0.5.0",
     "sol-ec7": "github:henri421/sol-ec7#v0.5.1",

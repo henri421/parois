@@ -13,6 +13,7 @@ import type { FacteurGlobal } from '../../src/global';
 import type { ResultatKranz } from '../../src/kranz';
 import type { ResultatStabiliteParoi } from '../../src/stabilite';
 import { calculDePhase, modeleBande, verifierBlindageDuCalcul, type Calcul, type Resultat, type Saisie } from './form';
+import { aide } from './aides';
 import { phrase, T } from './textes';
 
 type Combi = Resultat['combinaisons'][number];
@@ -87,11 +88,14 @@ export const nature = (n: string): string => (n === 'permanente' ? T('permanente
 // Listes de saisie
 // -------------------------------------------------------------------------------------------------
 
+/** Attribut d'aide d'un libelle de liste (`liste.sous`), seulement si l'aide existe. */
+const attributAide = (cle: string): string => (aide(cle) ? ` data-aide="${cle}"` : '');
+
 const champ = (libelle: string, liste: string, i: number, sous: string, valeur: string, indice = ''): string =>
-  `<label class="ligne"><span>${libelle}</span><input type="text" inputmode="decimal" data-liste="${liste}" data-i="${i}" data-sous="${sous}" value="${echapper(valeur)}" placeholder="${indice}"></label>`;
+  `<label class="ligne"><span${attributAide(`${liste}.${sous}`)}>${libelle}</span><input type="text" inputmode="decimal" data-liste="${liste}" data-i="${i}" data-sous="${sous}" value="${echapper(valeur)}" placeholder="${indice}"></label>`;
 
 const choix = (libelle: string, liste: string, i: number, sous: string, valeur: string, options: [string, string][]): string =>
-  `<label class="ligne"><span>${libelle}</span><select data-liste="${liste}" data-i="${i}" data-sous="${sous}">${options.map(([v, t]) =>
+  `<label class="ligne"><span${attributAide(`${liste}.${sous}`)}>${libelle}</span><select data-liste="${liste}" data-i="${i}" data-sous="${sous}">${options.map(([v, t]) =>
     `<option value="${v}"${v === valeur ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
 
 const retirer = (liste: string, i: number): string =>
@@ -126,7 +130,7 @@ export const couchesHtml = (s: Saisie): string => {
   const tete = `<thead><tr><th scope="col">${T('Couche', 'Layer')}</th>${s.couches.map((c, i) =>
     `<th scope="col"><div class="tete-couche"><input type="text" class="nom" aria-label="${T('Nom de la couche', 'Layer name')} ${i + 1}" data-liste="couches" data-i="${i}" data-sous="nom" value="${echapper(c.nom)}" title="${echapper(c.nom)}"></div></th>`).join('')}</tr></thead>`;
   const corps = lignes.map(([libelle, court, cle, indice]) =>
-    `<tr><th scope="row">${libelle}</th>${s.couches.map((c, i) => cellule(`${court}, ${c.nom}`, i, cle, String(c[cle] ?? ''), indice)).join('')}</tr>`).join('') +
+    `<tr><th scope="row"${attributAide(`couches.${String(cle)}`)}>${libelle}</th>${s.couches.map((c, i) => cellule(`${court}, ${c.nom}`, i, cle, String(c[cle] ?? ''), indice)).join('')}</tr>`).join('') +
     (plusieurs ? `<tr class="retraits"><th scope="row">${T('Retirer', 'Remove')}</th>${s.couches.map((_, i) => `<td>${retirer('couches', i)}</td>`).join('')}</tr>` : '');
   return `<div class="tableau-defilant"><table class="tableau-couches">${tete}<tbody>${corps}</tbody></table></div>`;
 };

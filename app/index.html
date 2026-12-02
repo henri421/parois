@@ -23,85 +23,85 @@
 
           <fieldset>
             <legend>Paroi et excavation</legend>
-            <label class="ligne"><span>Hauteur retenue H (m)</span><input type="text" inputmode="decimal" data-champ="H" /></label>
-            <label class="ligne"><span>Longueur totale L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
-            <label class="ligne"><span>Tête au-dessus du terrain (m)</span><input type="text" inputmode="decimal" data-champ="teteLibre" /></label>
-            <label class="ligne"><span>Rigidité EI (kN·m²/m, vide : calculée)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
-            <label class="ligne"><span>Rigidité EA (kN/m, vide : calculée)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
-            <label class="ligne"><span>Part de la rigidité du béton retenue (0 à 1, vide : 1)</span><input type="text" inputmode="decimal" data-champ="alphaRigidite" /></label>
+            <label class="ligne"><span data-aide="H">Hauteur retenue H (m)</span><input type="text" inputmode="decimal" data-champ="H" /></label>
+            <label class="ligne"><span data-aide="L">Longueur totale L (m)</span><input type="text" inputmode="decimal" data-champ="L" /></label>
+            <label class="ligne"><span data-aide="teteLibre">Tête au-dessus du terrain (m)</span><input type="text" inputmode="decimal" data-champ="teteLibre" /></label>
+            <label class="ligne"><span data-aide="EI">Rigidité EI (kN·m²/m, vide : calculée)</span><input type="text" inputmode="decimal" data-champ="EI" /></label>
+            <label class="ligne"><span data-aide="EA">Rigidité EA (kN/m, vide : calculée)</span><input type="text" inputmode="decimal" data-champ="EA" /></label>
+            <label class="ligne"><span data-aide="alphaRigidite">Part de la rigidité du béton retenue (0 à 1, vide : 1)</span><input type="text" inputmode="decimal" data-champ="alphaRigidite" /></label>
             <span class="source">EI et EA vides : calculées depuis le type de paroi (béton : E<sub>cm</sub> de l’EC2, multiplié par la part retenue pour la fissuration ou le fluage, souvent 0,5 à 0,7 ; acier : E = 210 GPa). Palplanches : à saisir.</span>
-            <label class="ligne"><span>Type de paroi</span><select data-champ="typeParoi"><option value="berlinoise">Berlinoise</option><option value="paroi-moulee">Paroi moulée (panneau en béton armé)</option><option value="pieux-secants">Pieux sécants armés</option><option value="palplanches">Palplanches (acier)</option></select></label>
+            <label class="ligne"><span data-aide="typeParoi">Type de paroi</span><select data-champ="typeParoi"><option value="berlinoise">Berlinoise</option><option value="paroi-moulee">Paroi moulée (panneau en béton armé)</option><option value="pieux-secants">Pieux sécants armés</option><option value="palplanches">Palplanches (acier)</option></select></label>
             <div data-si-type="berlinoise">
-              <label class="ligne"><span>Profilé de berlinoise</span><input type="text" data-champ="profilParoi" placeholder="aucun" /></label>
+              <label class="ligne"><span data-aide="profilParoi">Profilé de berlinoise</span><input type="text" data-champ="profilParoi" placeholder="aucun" /></label>
             </div>
-            <label class="ligne"><span>Nuance d’acier (profilés, butons, liernes)</span><select data-champ="nuance"><option value="S235">S235</option><option value="S275">S275</option><option value="S355">S355</option><option value="S420">S420</option><option value="S460">S460</option></select></label>
+            <label class="ligne"><span data-aide="nuance">Nuance d’acier (profilés, butons, liernes)</span><select data-champ="nuance"><option value="S235">S235</option><option value="S275">S275</option><option value="S355">S355</option><option value="S420">S420</option><option value="S460">S460</option></select></label>
             <div data-si-type="berlinoise">
-              <label class="ligne"><span>Entraxe des profilés (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
-              <label class="ligne"><span>Largeur d’appui des profilés (m, vide : paroi continue)</span><input type="text" inputmode="decimal" data-champ="largeurAppui" /></label>
+              <label class="ligne"><span data-aide="entraxeProfils">Entraxe des profilés (m)</span><input type="text" inputmode="decimal" data-champ="entraxeProfils" /></label>
+              <label class="ligne"><span data-aide="largeurAppui">Largeur d’appui des profilés (m, vide : paroi continue)</span><input type="text" inputmode="decimal" data-champ="largeurAppui" /></label>
             </div>
             <div data-si-type="berlinoise">
-              <label class="ligne"><span>Blindage</span><select data-champ="blindage"><option value="aucun">Aucun</option><option value="beton-projete">Béton projeté</option></select></label>
+              <label class="ligne"><span data-aide="blindage">Blindage</span><select data-champ="blindage"><option value="aucun">Aucun</option><option value="beton-projete">Béton projeté</option></select></label>
               <div data-si-blindage="beton-projete">
-                <label class="ligne"><span>Épaisseur du blindage (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurBlindage" /></label>
-                <label class="ligne"><span>Résistance caractéristique du béton projeté fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckBlindage" /></label>
-                <label class="ligne"><span>Limite d’élasticité du treillis fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykBlindage" /></label>
-                <label class="ligne"><span>Armatures du treillis, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsBlindage" /></label>
-                <label class="ligne"><span>Enrobage à l’axe du treillis côté fouille, a (m)</span><input type="text" inputmode="decimal" data-champ="enrobageBlindage" /></label>
-                <label class="ligne"><span>Coefficient de voûte η (0 à 1, vide : 1)</span><input type="text" inputmode="decimal" data-champ="etaBlindage" /></label>
+                <label class="ligne"><span data-aide="epaisseurBlindage">Épaisseur du blindage (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurBlindage" /></label>
+                <label class="ligne"><span data-aide="fckBlindage">Résistance caractéristique du béton projeté fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckBlindage" /></label>
+                <label class="ligne"><span data-aide="fykBlindage">Limite d’élasticité du treillis fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykBlindage" /></label>
+                <label class="ligne"><span data-aide="AsBlindage">Armatures du treillis, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsBlindage" /></label>
+                <label class="ligne"><span data-aide="enrobageBlindage">Enrobage à l’axe du treillis côté fouille, a (m)</span><input type="text" inputmode="decimal" data-champ="enrobageBlindage" /></label>
+                <label class="ligne"><span data-aide="etaBlindage">Coefficient de voûte η (0 à 1, vide : 1)</span><input type="text" inputmode="decimal" data-champ="etaBlindage" /></label>
                 <span class="source">Bande de 1 m entre ailes, portée = entraxe − largeur d’aile. Une nappe côté fouille (face tendue en travée). Pression : max de q entre 0 et H, multiplié par η. Pas d’armatures d’effort tranchant.</span>
               </div>
             </div>
             <div data-si-type="paroi-moulee">
-              <label class="ligne"><span>Épaisseur du panneau (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurPanneau" /></label>
-              <label class="ligne"><span>Résistance caractéristique du béton fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPanneau" /></label>
-              <label class="ligne"><span>Limite d’élasticité de l’acier fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPanneau" /></label>
-              <label class="ligne"><span>Enrobage côté terre, a (m)</span><input type="text" inputmode="decimal" data-champ="aTerrePanneau" /></label>
-              <label class="ligne"><span>Enrobage côté fouille, a (m)</span><input type="text" inputmode="decimal" data-champ="aFouillePanneau" /></label>
-              <label class="ligne"><span>Armatures côté terre, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsTerrePanneau" /></label>
-              <label class="ligne"><span>Armatures côté fouille, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsFouillePanneau" /></label>
+              <label class="ligne"><span data-aide="epaisseurPanneau">Épaisseur du panneau (m)</span><input type="text" inputmode="decimal" data-champ="epaisseurPanneau" /></label>
+              <label class="ligne"><span data-aide="fckPanneau">Résistance caractéristique du béton fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPanneau" /></label>
+              <label class="ligne"><span data-aide="fykPanneau">Limite d’élasticité de l’acier fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPanneau" /></label>
+              <label class="ligne"><span data-aide="aTerrePanneau">Enrobage côté terre, a (m)</span><input type="text" inputmode="decimal" data-champ="aTerrePanneau" /></label>
+              <label class="ligne"><span data-aide="aFouillePanneau">Enrobage côté fouille, a (m)</span><input type="text" inputmode="decimal" data-champ="aFouillePanneau" /></label>
+              <label class="ligne"><span data-aide="AsTerrePanneau">Armatures côté terre, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsTerrePanneau" /></label>
+              <label class="ligne"><span data-aide="AsFouillePanneau">Armatures côté fouille, A<sub>s</sub> (mm²/m)</span><input type="text" inputmode="decimal" data-champ="AsFouillePanneau" /></label>
               <span class="source">Panneau de 1 m. Moment positif : face terre tendue ; moment négatif : face fouille tendue. Pas d’armatures d’effort tranchant.</span>
             </div>
             <div data-si-type="pieux-secants">
-              <label class="ligne"><span>Diamètre du pieu D (m)</span><input type="text" inputmode="decimal" data-champ="diametrePieux" /></label>
-              <label class="ligne"><span>Pieux comptés par entraxe armé (vide : 1, armés seuls)</span><input type="text" inputmode="decimal" data-champ="pieuxParEntraxe" /></label>
-              <label class="ligne"><span>Entraxe des pieux armés (m)</span><input type="text" inputmode="decimal" data-champ="entraxePieux" /></label>
-              <label class="ligne"><span>Résistance caractéristique du béton fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPieux" /></label>
-              <label class="ligne"><span>Limite d’élasticité de l’acier fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPieux" /></label>
-              <label class="ligne"><span>Nombre de barres de la cage</span><input type="text" inputmode="numeric" data-champ="nBarresPieux" /></label>
-              <label class="ligne"><span>Diamètre des barres φ (mm)</span><input type="text" inputmode="decimal" data-champ="phiBarresPieux" /></label>
-              <label class="ligne"><span>Enrobage à l’axe des barres c (m)</span><input type="text" inputmode="decimal" data-champ="enrobagePieux" /></label>
-              <label class="ligne"><span>Cadres, diamètre φ<sub>w</sub> (mm), facultatif</span><input type="text" inputmode="decimal" data-champ="phiCadresPieux" /></label>
-              <label class="ligne"><span>Cadres, pas s (m), facultatif</span><input type="text" inputmode="decimal" data-champ="pasCadresPieux" /></label>
+              <label class="ligne"><span data-aide="diametrePieux">Diamètre du pieu D (m)</span><input type="text" inputmode="decimal" data-champ="diametrePieux" /></label>
+              <label class="ligne"><span data-aide="pieuxParEntraxe">Pieux comptés par entraxe armé (vide : 1, armés seuls)</span><input type="text" inputmode="decimal" data-champ="pieuxParEntraxe" /></label>
+              <label class="ligne"><span data-aide="entraxePieux">Entraxe des pieux armés (m)</span><input type="text" inputmode="decimal" data-champ="entraxePieux" /></label>
+              <label class="ligne"><span data-aide="fckPieux">Résistance caractéristique du béton fck (MPa)</span><input type="text" inputmode="decimal" data-champ="fckPieux" /></label>
+              <label class="ligne"><span data-aide="fykPieux">Limite d’élasticité de l’acier fyk (MPa)</span><input type="text" inputmode="decimal" data-champ="fykPieux" /></label>
+              <label class="ligne"><span data-aide="nBarresPieux">Nombre de barres de la cage</span><input type="text" inputmode="numeric" data-champ="nBarresPieux" /></label>
+              <label class="ligne"><span data-aide="phiBarresPieux">Diamètre des barres φ (mm)</span><input type="text" inputmode="decimal" data-champ="phiBarresPieux" /></label>
+              <label class="ligne"><span data-aide="enrobagePieux">Enrobage à l’axe des barres c (m)</span><input type="text" inputmode="decimal" data-champ="enrobagePieux" /></label>
+              <label class="ligne"><span data-aide="phiCadresPieux">Cadres, diamètre φ<sub>w</sub> (mm), facultatif</span><input type="text" inputmode="decimal" data-champ="phiCadresPieux" /></label>
+              <label class="ligne"><span data-aide="pasCadresPieux">Cadres, pas s (m), facultatif</span><input type="text" inputmode="decimal" data-champ="pasCadresPieux" /></label>
               <span class="source">M et V par pieu : valeurs par mètre de paroi × entraxe des pieux armés. Sans cadres, V<sub>Rd,c</sub> seul. Les pieux non armés n’ont aucun rôle dans ce calcul.</span>
             </div>
             <div data-si-type="palplanches">
-              <label class="ligne"><span>Nom de la palplanche</span><input type="text" data-champ="nomPalplanche" /></label>
-              <label class="ligne"><span>Forme</span><select data-champ="formePalplanche"><option value="Z">Z</option><option value="U">U</option></select></label>
-              <label class="ligne"><span>Module élastique W<sub>el</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WelPalplanche" /></label>
-              <label class="ligne"><span>Module plastique W<sub>pl</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WplPalplanche" /></label>
-              <label class="ligne"><span>Aire de cisaillement A<sub>v</sub> (cm²/m)</span><input type="text" inputmode="decimal" data-champ="AvPalplanche" /></label>
-              <label class="ligne"><span>Classe de la section (1, 2 ou 3)</span><input type="text" inputmode="numeric" data-champ="classePalplanche" /></label>
-              <label class="ligne"><span>Limite d’élasticité f<sub>y</sub> (MPa)</span><input type="text" inputmode="decimal" data-champ="fyPalplanche" /></label>
-              <label class="ligne"><span>Réduction des serrures β<sub>B</sub>, facultatif</span><input type="text" inputmode="decimal" data-champ="betaPalplanche" /></label>
+              <label class="ligne"><span data-aide="nomPalplanche">Nom de la palplanche</span><input type="text" data-champ="nomPalplanche" /></label>
+              <label class="ligne"><span data-aide="formePalplanche">Forme</span><select data-champ="formePalplanche"><option value="Z">Z</option><option value="U">U</option></select></label>
+              <label class="ligne"><span data-aide="WelPalplanche">Module élastique W<sub>el</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WelPalplanche" /></label>
+              <label class="ligne"><span data-aide="WplPalplanche">Module plastique W<sub>pl</sub> (cm³/m)</span><input type="text" inputmode="decimal" data-champ="WplPalplanche" /></label>
+              <label class="ligne"><span data-aide="AvPalplanche">Aire de cisaillement A<sub>v</sub> (cm²/m)</span><input type="text" inputmode="decimal" data-champ="AvPalplanche" /></label>
+              <label class="ligne"><span data-aide="classePalplanche">Classe de la section (1, 2 ou 3)</span><input type="text" inputmode="numeric" data-champ="classePalplanche" /></label>
+              <label class="ligne"><span data-aide="fyPalplanche">Limite d’élasticité f<sub>y</sub> (MPa)</span><input type="text" inputmode="decimal" data-champ="fyPalplanche" /></label>
+              <label class="ligne"><span data-aide="betaPalplanche">Réduction des serrures β<sub>B</sub>, facultatif</span><input type="text" inputmode="decimal" data-champ="betaPalplanche" /></label>
               <span class="source">Caractéristiques saisies, par mètre de mur (pas de catalogue). M et V : enveloppe par mètre de mur. Classe 4 non traitée.</span>
             </div>
-            <label class="ligne"><span>Encastrement du pied (%)</span><input type="text" inputmode="decimal" data-champ="degre" /></label>
+            <label class="ligne"><span data-aide="degre">Encastrement du pied (%)</span><input type="text" inputmode="decimal" data-champ="degre" /></label>
             <span class="source">0 % : pied libre. 100 % : pied encastré, fiche majorée de 20 %.</span>
-            <label class="ligne"><span>Surlongueur de fiche (pied encastré)</span>
+            <label class="ligne"><span data-aide="surlongueur">Surlongueur de fiche (pied encastré)</span>
               <select data-champ="surlongueur">
                 <option value="forfait">20 % de t1 (forfait)</option>
                 <option value="lackner">Lackner, Cₕ/(2 eₚₕ,C) (palplanches, parois moulées)</option>
               </select>
             </label>
-            <label class="ligne"><span>Butée (coefficient K<sub>p</sub>)</span>
+            <label class="ligne"><span data-aide="methodeButee">Butée (coefficient K<sub>p</sub>)</span>
               <select data-champ="methodeButee">
                 <option value="courbe">Surfaces de glissement courbes</option>
                 <option value="plane">Surfaces planes de Coulomb (DIN 4085, EAB R 19 : φ ≤ 35°, δₚ ≤ 2/3 φ)</option>
               </select>
             </label>
-            <label class="ligne"><span>Largeur de fouille B (m)</span><input type="text" inputmode="decimal" data-champ="largeurFouille" placeholder="non saisie" /></label>
-            <label class="ligne"><span>Longueur de fouille (m)</span><input type="text" inputmode="decimal" data-champ="longueurFouille" placeholder="infinie" /></label>
-            <label class="ligne"><span>Poids de la paroi (kN/m)</span><input type="text" inputmode="decimal" data-champ="poidsParoi" placeholder="0" /></label>
+            <label class="ligne"><span data-aide="largeurFouille">Largeur de fouille B (m)</span><input type="text" inputmode="decimal" data-champ="largeurFouille" placeholder="non saisie" /></label>
+            <label class="ligne"><span data-aide="longueurFouille">Longueur de fouille (m)</span><input type="text" inputmode="decimal" data-champ="longueurFouille" placeholder="infinie" /></label>
+            <label class="ligne"><span data-aide="poidsParoi">Poids de la paroi (kN/m)</span><input type="text" inputmode="decimal" data-champ="poidsParoi" placeholder="0" /></label>
             <div class="boutons"><button type="button" data-action="trouver-fiche">Trouver la fiche minimale</button></div>
           </fieldset>
 
@@ -113,17 +113,17 @@
 
           <fieldset>
             <legend>Phases de construction</legend>
-            <label class="ligne"><span>Calcul phasé</span><input type="checkbox" data-champ="phasage" /></label>
+            <label class="ligne"><span data-aide="phasage">Calcul phasé</span><input type="checkbox" data-champ="phasage" /></label>
             <div data-role="phases"></div>
           </fieldset>
 
           <fieldset>
             <legend>Poussée et butée</legend>
-            <label class="ligne"><span>Part de K<sub>0</sub> (0 = K<sub>a</sub>, 1 = K<sub>0</sub>)</span><input type="text" inputmode="decimal" data-champ="partK0" /></label>
-            <label class="ligne"><span>Poussée minimale : angle φ équivalent (°, vide : non appliquée)</span><input type="text" inputmode="decimal" data-champ="phiEquiv" /></label>
-            <label class="ligne"><span>Poussée minimale : k<sub>ah</sub> (vide : non appliquée)</span><input type="text" inputmode="decimal" data-champ="kahMin" /></label>
-            <label class="coche"><input type="checkbox" data-champ="minimaleSiKaImpose" /> Poussée minimale appliquée aussi aux couches à K<sub>a</sub> imposé</label>
-            <label class="ligne"><span>Redistribution</span>
+            <label class="ligne"><span data-aide="partK0">Part de K<sub>0</sub> (0 = K<sub>a</sub>, 1 = K<sub>0</sub>)</span><input type="text" inputmode="decimal" data-champ="partK0" /></label>
+            <label class="ligne"><span data-aide="phiEquiv">Poussée minimale : angle φ équivalent (°, vide : non appliquée)</span><input type="text" inputmode="decimal" data-champ="phiEquiv" /></label>
+            <label class="ligne"><span data-aide="kahMin">Poussée minimale : k<sub>ah</sub> (vide : non appliquée)</span><input type="text" inputmode="decimal" data-champ="kahMin" /></label>
+            <label class="coche"><input type="checkbox" data-champ="minimaleSiKaImpose" /> <span data-aide="minimaleSiKaImpose">Poussée minimale appliquée aussi aux couches à K<sub>a</sub> imposé</span></label>
+            <label class="ligne"><span data-aide="forme">Redistribution</span>
               <select data-champ="forme">
                 <option value="aucune">Aucune</option>
                 <option value="rectangle">Rectangle</option>
@@ -135,7 +135,7 @@
               </select>
             </label>
             <div data-si-forme="polygone">
-              <label class="ligne"><span>Points z/H:valeur</span><input type="text" data-champ="polygone" /></label>
+              <label class="ligne"><span data-aide="polygone">Points z/H:valeur</span><input type="text" data-champ="polygone" /></label>
               <span class="source">De z/H = 0 à 1, séparés par « ; ». Seule la forme compte.</span>
             </div>
             <span class="source">La résultante est conservée. EAB et EAU : version ultérieure, à partir de leurs sources.</span>
@@ -150,9 +150,9 @@
 
           <fieldset>
             <legend>Eau</legend>
-            <label class="ligne"><span>Nappe côté terre (m)</span><input type="text" inputmode="decimal" data-champ="zTerre" /></label>
-            <label class="ligne"><span>Nappe côté fouille (m)</span><input type="text" inputmode="decimal" data-champ="zFouille" /></label>
-            <label class="coche"><input type="checkbox" data-champ="ecoulement" /> Écoulement autour du pied, pertes de charge uniformes</label>
+            <label class="ligne"><span data-aide="zTerre">Nappe côté terre (m)</span><input type="text" inputmode="decimal" data-champ="zTerre" /></label>
+            <label class="ligne"><span data-aide="zFouille">Nappe côté fouille (m)</span><input type="text" inputmode="decimal" data-champ="zFouille" /></label>
+            <label class="coche"><input type="checkbox" data-champ="ecoulement" /> <span data-aide="ecoulement">Écoulement autour du pied, pertes de charge uniformes</span></label>
           </fieldset>
 
           <fieldset>
@@ -163,10 +163,10 @@
 
           <fieldset>
             <legend>Méthode classique</legend>
-            <label class="case"><input type="checkbox" data-champ="methodeClassique" /> Calculer le coefficient global</label>
-            <label class="ligne"><span>F requis</span><input type="text" inputmode="decimal" data-champ="FminSol" /></label>
+            <label class="case"><input type="checkbox" data-champ="methodeClassique" /> <span data-aide="methodeClassique">Calculer le coefficient global</span></label>
+            <label class="ligne"><span data-aide="FminSol">F requis</span><input type="text" inputmode="decimal" data-champ="FminSol" /></label>
             <span class="source">Hors Eurocode. Valeur usuelle 1,6 sur tan φ′. Calcul plus lent (une vingtaine de calculs de la paroi).</span>
-            <label class="case"><input type="checkbox" data-champ="stabilite" /> Vérifier la stabilité générale (cercles sous le pied)</label>
+            <label class="case"><input type="checkbox" data-champ="stabilite" /> <span data-aide="stabilite">Vérifier la stabilité générale (cercles sous le pied)</span></label>
             <span class="source">Tirants comptés s’ils ont leurs longueurs libre et scellée ; butons non comptés.</span>
           </fieldset>
 
@@ -178,23 +178,23 @@
             </div>
             <p class="avertissement" data-role="bandeau-2e-gen" hidden></p>
             <div data-si-generation="2e">
-              <label class="ligne"><span>Classe de conséquences</span><select data-champ="cc"><option>CC1</option><option>CC2</option><option>CC3</option></select></label>
-              <label class="ligne"><span>Approche</span><select data-champ="approche2"><option value="a+b">Matériaux : (a) + (b)</option><option value="d">Résistances : (d)</option></select></label>
+              <label class="ligne"><span data-aide="cc">Classe de conséquences</span><select data-champ="cc"><option>CC1</option><option>CC2</option><option>CC3</option></select></label>
+              <label class="ligne"><span data-aide="approche2">Approche</span><select data-champ="approche2"><option value="a+b">Matériaux : (a) + (b)</option><option value="d">Résistances : (d)</option></select></label>
             </div>
             <div data-si-generation="1re">
-              <label class="ligne"><span>Profil normatif</span><select data-champ="profil"><option value="recommande">Recommandé</option><option value="anb">ANB 2022</option><option value="lu">Luxembourg (AN-LU:2020, à vérifier)</option></select></label>
+              <label class="ligne"><span data-aide="profil">Profil normatif</span><select data-champ="profil"><option value="recommande">Recommandé</option><option value="anb">ANB 2022</option><option value="lu">Luxembourg (AN-LU:2020, à vérifier)</option></select></label>
               <p class="avertissement" data-role="bandeau-annexe" hidden></p>
-              <div data-si-profil="recommande lu"><label class="ligne"><span>Approche</span><select data-champ="approche1"><option>DA1</option><option>DA2</option><option>DA3</option></select></label></div>
-              <div data-si-profil="anb"><label class="ligne"><span>Risque</span><select data-champ="risque"><option value="faible">Faible</option><option value="normal">Normal</option><option value="eleve">Élevé</option></select></label></div>
+              <div data-si-profil="recommande lu"><label class="ligne"><span data-aide="approche1">Approche</span><select data-champ="approche1"><option>DA1</option><option>DA2</option><option>DA3</option></select></label></div>
+              <div data-si-profil="anb"><label class="ligne"><span data-aide="risque">Risque</span><select data-champ="risque"><option value="faible">Faible</option><option value="normal">Normal</option><option value="eleve">Élevé</option></select></label></div>
             </div>
             <details>
               <summary>Coefficients modifiables</summary>
-              <label class="ligne"><span>γ<sub>G</sub></span><input type="text" inputmode="decimal" data-champ="gG" placeholder="bibliothèque" /></label>
-              <label class="ligne"><span>γ<sub>Q</sub></span><input type="text" inputmode="decimal" data-champ="gQ" placeholder="bibliothèque" /></label>
-              <label class="ligne"><span>γ<sub>tan φ</sub></span><input type="text" inputmode="decimal" data-champ="gPhi" placeholder="bibliothèque" /></label>
-              <label class="ligne"><span>γ<sub>c</sub></span><input type="text" inputmode="decimal" data-champ="gC" placeholder="bibliothèque" /></label>
-              <label class="ligne"><span>γ<sub>cu</sub></span><input type="text" inputmode="decimal" data-champ="gCu" placeholder="bibliothèque" /></label>
-              <label class="ligne"><span>γ<sub>Re</sub></span><input type="text" inputmode="decimal" data-champ="gRe" placeholder="bibliothèque" /></label>
+              <label class="ligne"><span data-aide="gG">γ<sub>G</sub></span><input type="text" inputmode="decimal" data-champ="gG" placeholder="bibliothèque" /></label>
+              <label class="ligne"><span data-aide="gQ">γ<sub>Q</sub></span><input type="text" inputmode="decimal" data-champ="gQ" placeholder="bibliothèque" /></label>
+              <label class="ligne"><span data-aide="gPhi">γ<sub>tan φ</sub></span><input type="text" inputmode="decimal" data-champ="gPhi" placeholder="bibliothèque" /></label>
+              <label class="ligne"><span data-aide="gC">γ<sub>c</sub></span><input type="text" inputmode="decimal" data-champ="gC" placeholder="bibliothèque" /></label>
+              <label class="ligne"><span data-aide="gCu">γ<sub>cu</sub></span><input type="text" inputmode="decimal" data-champ="gCu" placeholder="bibliothèque" /></label>
+              <label class="ligne"><span data-aide="gRe">γ<sub>Re</sub></span><input type="text" inputmode="decimal" data-champ="gRe" placeholder="bibliothèque" /></label>
               <span class="source">Toute valeur saisie s’applique à toutes les combinaisons et est signalée dans la note.</span>
             </details>
           </fieldset>
