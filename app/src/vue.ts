@@ -534,6 +534,7 @@ export function entreesParSection(c: Calcul): Record<'geometrie' | 'hypotheses' 
     hypotheses: [
       ligne('g', T('Degré d’encastrement du pied', 'Degree of toe fixity'), `${aff(d.degreEncastrement * 100, 0)} %`),
       ligne('m', T('Part de K_0 côté terre', 'Share of K_0 on the retained side'), aff(d.partK0, 2)),
+      ...(d.pousseeMinimale ? [ligne('e_min', T('Poussée minimale des couches cohérentes (EAB R 4)', 'Minimum earth pressure of cohesive layers (EAB R 4)'), d.pousseeMinimale.mode === 'phi' ? `${sym('φ_eq')} = ${aff(d.pousseeMinimale.phiEquiv, 1)} °` : `${sym('k_ah')} = ${aff(d.pousseeMinimale.kah, 3)}`)] : []),
       ...(d.berlinoise ? [ligne('b_a', T('Berlinoise : largeur d’appui et entraxe', 'Soldier-pile wall: bearing width and spacing'), `b = ${aff(d.berlinoise.largeur, 2)} m ; a = ${aff(d.berlinoise.entraxe, 2)} m ; ${T('butée DIN 4085:2017', 'passive resistance DIN 4085:2017')}`)] : []),
       ligne('', 'Redistribution', T(f, FORMES_EN[f] ?? f)),
     ],

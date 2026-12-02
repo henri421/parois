@@ -19,6 +19,8 @@ const EXACTES: Record<string, string> = {
   'Charge en bande : distance positive et largeur strictement positive.': 'Strip load: positive distance and strictly positive width.',
   'Pression imposée : z2 doit dépasser z1.': 'Imposed pressure: z2 must exceed z1.',
   'Tête au-dessus du terrain : entre 0 et la hauteur retenue (m).': 'Wall head above ground: between 0 and the retained height (m).',
+  'Poussée minimale : angle de frottement équivalent dans ]0 ; 60°].': 'Minimum earth pressure: equivalent friction angle within ]0 ; 60°].',
+  'Poussée minimale : coefficient k_ah dans ]0 ; 1[.': 'Minimum earth pressure: coefficient k_ah within ]0 ; 1[.',
   'Tête au-dessus du terrain : Kranz et stabilité générale non calculés.': 'Wall head above ground: Kranz and overall stability not computed.',
   'Butée insuffisante : augmenter la fiche.': 'Insufficient passive resistance: increase the embedment.',
   'φ supérieur à 40° : coefficients de butée à apprécier avec prudence (7.5.3.3).': 'φ above 40°: passive coefficients to be used with caution (7.5.3.3).',

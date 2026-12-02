@@ -143,6 +143,8 @@ function vertical(d: DonneesParoi, r: ResultatParoi): VerticalCombinaison[] {
     const tan = (phi: number, kDelta: number): number => kDelta * Math.tan(Math.atan(Math.tan(rad(phi)) / j.gPhi));
     const pousseeBas = j.gE * integrale(0, d.L, (z) => {
       const c = coucheEn(d, z);
+      // Berlinoise : pas de poussee sous le fond de fouille (T2), donc pas d'adherence active non plus.
+      if (d.berlinoise && z >= d.H) return 0;
       if (c.phi <= 0) return c.kDeltaA * (c.c / j.gCu);
       const p = pressionsEn(d, j, z, 0, d.L);
       return (j.gG * p.eG + j.gQ * p.eQ) * tan(c.phi, c.kDeltaA);

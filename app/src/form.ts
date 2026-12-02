@@ -68,6 +68,9 @@ export interface Saisie {
   profilParoi: string; nuance: string; entraxeProfils: string;
   /** Largeur d'appui b des profilés de berlinoise (m), vide : paroi continue (T2) ; absente des fichiers anciens. */
   largeurAppui: string;
+  /** Poussee minimale EAB R 4 (T4) : angle phi_equiv (°) ou k_ah, vides par defaut ; absents des fichiers anciens. */
+  phiEquiv?: string;
+  kahMin?: string;
   /** Type de paroi (etape 16) : absent des fichiers anciens, berlinoise par defaut. */
   typeParoi: string;
   /** Panneau de paroi moulee (etape 16), en chaines ; lu seulement pour ce type. */
@@ -144,7 +147,7 @@ export function saisieParDefaut(): Saisie {
     charges: [nouvelleCharge()],
     generation: '2e', cc: 'CC2', approche2: 'a+b', profil: 'recommande', approche1: 'DA1', risque: 'normal',
     gG: '', gQ: '', gPhi: '', gC: '', gCu: '', gRe: '',
-    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5', largeurAppui: '',
+    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5', largeurAppui: '', phiEquiv: '', kahMin: '',
     typeParoi: 'berlinoise', epaisseurPanneau: '0,6', fckPanneau: '30', fykPanneau: '500',
     aTerrePanneau: '0,06', aFouillePanneau: '0,06', AsTerrePanneau: '1500', AsFouillePanneau: '1500',
     diametrePieux: '0,8', entraxePieux: '1,2', fckPieux: '30', fykPieux: '500',
@@ -289,6 +292,18 @@ function berlinoiseLue(s: Saisie): { largeur: number; entraxe: number } | null {
     throw new Refus(T('La largeur d’appui des profilés doit être strictement positive et ne pas dépasser leur entraxe.', 'The pile bearing width must be strictly positive and not exceed the pile spacing.'));
   }
   return { largeur, entraxe };
+}
+
+/** Poussee minimale (T4) : un seul des deux champs ; null si les deux sont vides (anciens fichiers compris). */
+function lirePousseeMinimale(s: Saisie): DonneesParoi['pousseeMinimale'] {
+  const phi = s.phiEquiv ?? '';
+  const kah = s.kahMin ?? '';
+  if (vide(phi) && vide(kah)) return null;
+  if (!vide(phi) && !vide(kah)) {
+    throw new Refus(T('Poussée minimale : renseigner l’angle φ équivalent ou le coefficient k_ah, pas les deux.', 'Minimum earth pressure: enter the equivalent friction angle or the coefficient k_ah, not both.'));
+  }
+  if (!vide(phi)) return { mode: 'phi', phiEquiv: nb(phi, T('Poussée minimale : angle φ équivalent', 'Minimum earth pressure: equivalent friction angle')) };
+  return { mode: 'kah', kah: nb(kah, T('Poussée minimale : k_ah', 'Minimum earth pressure: k_ah')) };
 }
 
 /**
@@ -535,6 +550,7 @@ export function lireSaisie(s: Saisie): Lecture {
       fouille: lireFouille(s),
       poidsParoi: lirePoids(s),
       berlinoise: berlinoiseLue(s),
+      pousseeMinimale: lirePousseeMinimale(s),
     };
     return { ok: true, calcul: { saisie: s, donnees, acier: lireAcier(s), panneau: lirePanneau(s), pieu: lirePieu(s), palplanche: lirePalplanche(s), blindage: lireBlindage(s), phases: s.phasage ? lirePhases(s, donnees) : null, global: lireSeuilGlobal(s), kranz: s.appuis.map(lireKranz), stabilite: s.stabilite === true, rigidite: rig.origine } };
   } catch (e) {
@@ -551,6 +567,12 @@ export function lireSaisie(s: Saisie): Lecture {
  */
 export function verifier(c: Calcul): Resultat {
   const r = verifierParoi(c.donnees);
+  if (c.donnees.pousseeMinimale) {
+    r.alertes.push(T(
+      'Poussée minimale (EAB R 4) : classeur Excel sans poussée minimale ; ce calcul l’applique, pas le classeur.',
+      'Minimum earth pressure (EAB R 4): Excel workbook without minimum earth pressure; this calculation applies it, the workbook does not.',
+    ));
+  }
   if (c.donnees.berlinoise) {
     r.alertes.push(T(
       'Berlinoise : butée selon la DIN 4085:2017 (profilés sans chevauchement, plus petite de la valeur spatiale et de la valeur continue) ; le classeur Excel calcule une paroi continue.',

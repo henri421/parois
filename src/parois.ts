@@ -144,6 +144,11 @@ export interface DonneesParoi {
    * null : paroi continue. Actions arretees au fond de fouille ; butee spatiale selon la DIN 4085:2017.
    */
   berlinoise?: { largeur: number; entraxe: number } | null;
+  /**
+   * Poussee minimale des couches coherentes (T4, EAB R 4) : angle phi_equiv (°) ou coefficient k_ah. Absent ou
+   * null : inchange. Sans effet sur les couches sans cohesion (R 4, 4 a).
+   */
+  pousseeMinimale?: { mode: 'phi'; phiEquiv: number } | { mode: 'kah'; kah: number } | null;
 }
 
 export interface CoefficientApplique {
@@ -435,6 +440,15 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
   const profondeurFouille = z + eps >= d.H;
   const svp = profondeurFouille ? poids(d, d.H, z, zFouille) + Math.max(0, d.H - zFouille) * GAMMA_W : 0;
   const s2 = Math.max(0, svp - up);
+  // Poussee minimale (T4, EAB R 4, 3 a 5) : plancher de la poussee active, couche coherente seulement.
+  const minimale = (sEff: number): number => {
+    const pm = d.pousseeMinimale;
+    if (!pm || !(c.c > 0)) return 0;
+    if (pm.mode === 'kah') return pm.kah * sEff;
+    const phiEq = Math.atan(Math.tan(rad(pm.phiEquiv)) / j.gPhi);
+    const deltaEq = c.phi > 0 ? Math.atan(c.kDeltaA * Math.tan(phiEq)) : 0;
+    return coefficientKq(phiEq, deltaEq, true) * Math.cos(deltaEq) * sEff;
+  };
   if (c.phi > 0) {
     const phiD = Math.atan(Math.tan(rad(c.phi)) / j.gPhi);
     const cD = c.c / j.gC;
@@ -443,7 +457,7 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
     const Kac = (1 / Math.cos(da) - Ka) / Math.tan(phiD);
     const K0 = 1 - Math.sin(phiD);
     terre = (q: number): number => {
-      const pa = Math.max((Ka * (s1 + q) - Kac * cD) * Math.cos(da), 0.1 * (s1 + q));
+      const pa = Math.max((Ka * (s1 + q) - Kac * cD) * Math.cos(da), 0.1 * (s1 + q), minimale(s1 + q));
       return (1 - d.partK0) * pa + d.partK0 * K0 * (s1 + q);
     };
     if (profondeurFouille) {
@@ -464,7 +478,7 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
     const cD = c.c / j.gCu;
     const Ka = coefficientNonDraine(c.kDeltaA);
     terre = (q: number): number => {
-      const pa = Math.max(s1 + q - Ka * cD, 0.1 * (sv + q) - ua);
+      const pa = Math.max(s1 + q - Ka * cD, 0.1 * (sv + q) - ua, minimale(s1 + q));
       return (1 - d.partK0) * pa + d.partK0 * (s1 + q);
     };
     if (profondeurFouille) butee = s2 + coefficientNonDraine(c.kDeltaP) * cD;
@@ -994,6 +1008,13 @@ function controler(d: DonneesParoi): void {
     if (d.berlinoise.largeur > d.berlinoise.entraxe) {
       throw new Error('La largeur d’appui des profilés ne peut pas dépasser leur entraxe.');
     }
+  }
+  const pm = d.pousseeMinimale;
+  if (pm?.mode === 'phi' && !(Number.isFinite(pm.phiEquiv) && pm.phiEquiv > 0 && pm.phiEquiv <= 60)) {
+    throw new Error('Poussée minimale : angle de frottement équivalent dans ]0 ; 60°].');
+  }
+  if (pm?.mode === 'kah' && !(Number.isFinite(pm.kah) && pm.kah > 0 && pm.kah < 1)) {
+    throw new Error('Poussée minimale : coefficient k_ah dans ]0 ; 1[.');
   }
   const tl = teteLibre(d);
   if (!(Number.isFinite(tl) && tl >= 0 && tl < d.H)) {
