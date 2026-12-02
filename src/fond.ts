@@ -20,7 +20,7 @@
  */
 
 import {
-  GAMMA_W, coucheEn, gradientHydraulique, jeuxParoi, poids, pressionsEn,
+  GAMMA_W, coucheEn, gradientHydraulique, jeuxParoi, poids, pressionsEn, verifierParoi,
   type DonneesParoi, type ResultatParoi,
 } from './parois';
 
@@ -62,6 +62,8 @@ export interface VerticalCombinaison {
   taux: number;
   /** Force nette vers le bas a reprendre en pied (kN/m), nulle si negative. */
   netBas: number;
+  /** EAB R 9, 4 : vrai si le calcul sans actions variables (favorables a Sigma V) gouverne. */
+  variablesEcartees: boolean;
 }
 
 export interface ResultatFond {
@@ -135,7 +137,20 @@ function integrale(a: number, b: number, f: (z: number) => number): number {
   return s * h;
 }
 
+/**
+ * EAB R 9, 4 (2014, section 4.7) et principe de l'Eurocode : une action variable favorable a Sigma V n'est pas
+ * comptee. Le calcul est refait sans actions variables et le plus defavorable des deux est retenu.
+ */
 function vertical(d: DonneesParoi, r: ResultatParoi): VerticalCombinaison[] {
+  const avec = verticalSimple(d, r);
+  const variables = d.charges.some((c) => c.nature === 'variable');
+  if (!variables) return avec;
+  const dSans: DonneesParoi = { ...d, charges: d.charges.filter((c) => c.nature !== 'variable') };
+  const sans = verticalSimple(dSans, verifierParoi(dSans));
+  return avec.map((v, k) => (sans[k].taux > v.taux ? { ...sans[k], variablesEcartees: true } : v));
+}
+
+function verticalSimple(d: DonneesParoi, r: ResultatParoi): VerticalCombinaison[] {
   const G = d.poidsParoi ?? 0;
   return jeuxParoi(d).map((j, k) => {
     const res = r.combinaisons[k];
@@ -159,6 +174,7 @@ function vertical(d: DonneesParoi, r: ResultatParoi): VerticalCombinaison[] {
       combinaison: j.nom, appuisBas, pousseeBas, poidsParoi: G, buteeHaut,
       taux: bas > 0 ? buteeHaut / bas : Infinity,
       netBas: Math.max(0, bas - buteeHaut),
+      variablesEcartees: false,
     };
   });
 }

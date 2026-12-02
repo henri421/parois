@@ -26,6 +26,8 @@ const EXACTES: Record<string, string> = {
   'Tête au-dessus du terrain : Kranz et stabilité générale non calculés.': 'Wall head above ground: Kranz and overall stability not computed.',
   'Butée insuffisante : augmenter la fiche.': 'Insufficient passive resistance: increase the embedment.',
   'φ supérieur à 40° : coefficients de butée à apprécier avec prudence (7.5.3.3).': 'φ above 40°: passive coefficients to be used with caution (7.5.3.3).',
+  'Surlongueur forfaitaire t1/5 avec pression d’eau : l’EAU 8.2.9 ne l’admet que sans part notable de pression d’eau ; préférer Lackner.':
+    'Fixed embedment extension t1/5 with water pressure: EAU 8.2.9 only allows it without a significant water pressure share; prefer Lackner.',
   'Le 7.4.1 demande une situation accidentelle avec nappe en surface, sauf drainage ou impossibilité : à vérifier.':
     '7.4.1 requires an accidental situation with the water table at the surface, unless drained or impossible: to be checked.',
   'Paroi appuyée sans redistribution : la pression réelle se reporte vers les appuis (D.8, 7.5.3.1).':

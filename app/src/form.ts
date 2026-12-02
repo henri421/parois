@@ -71,6 +71,8 @@ export interface Saisie {
   /** Poussee minimale EAB R 4 (T4) : angle phi_equiv (°) ou k_ah, vides par defaut ; absents des fichiers anciens. */
   phiEquiv?: string;
   kahMin?: string;
+  /** Poussee minimale aussi sur les couches a K_a impose (defaut true ; absent des fichiers anciens). */
+  minimaleSiKaImpose?: boolean;
   /** Surlongueur de fiche (T5) : 'forfait' (defaut, absent des fichiers anciens) ou 'lackner'. */
   surlongueur?: string;
   /** Type de paroi (etape 16) : absent des fichiers anciens, berlinoise par defaut. */
@@ -149,7 +151,7 @@ export function saisieParDefaut(): Saisie {
     charges: [nouvelleCharge()],
     generation: '2e', cc: 'CC2', approche2: 'a+b', profil: 'recommande', approche1: 'DA1', risque: 'normal',
     gG: '', gQ: '', gPhi: '', gC: '', gCu: '', gRe: '',
-    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5', largeurAppui: '', phiEquiv: '', kahMin: '', surlongueur: 'forfait',
+    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5', largeurAppui: '', phiEquiv: '', kahMin: '', minimaleSiKaImpose: true, surlongueur: 'forfait',
     typeParoi: 'berlinoise', epaisseurPanneau: '0,6', fckPanneau: '30', fykPanneau: '500',
     aTerrePanneau: '0,06', aFouillePanneau: '0,06', AsTerrePanneau: '1500', AsFouillePanneau: '1500',
     diametrePieux: '0,8', entraxePieux: '1,2', fckPieux: '30', fykPieux: '500',
@@ -304,8 +306,10 @@ function lirePousseeMinimale(s: Saisie): DonneesParoi['pousseeMinimale'] {
   if (!vide(phi) && !vide(kah)) {
     throw new Refus(T('Poussée minimale : renseigner l’angle φ équivalent ou le coefficient k_ah, pas les deux.', 'Minimum earth pressure: enter the equivalent friction angle or the coefficient k_ah, not both.'));
   }
-  if (!vide(phi)) return { mode: 'phi', phiEquiv: nb(phi, T('Poussée minimale : angle φ équivalent', 'Minimum earth pressure: equivalent friction angle')) };
-  return { mode: 'kah', kah: nb(kah, T('Poussée minimale : k_ah', 'Minimum earth pressure: k_ah')) };
+  // Case decochee seulement : le champ n'apparait pas sinon (fichiers et donnees inchanges).
+  const option = s.minimaleSiKaImpose === false ? { siKaImpose: false } : {};
+  if (!vide(phi)) return { mode: 'phi', phiEquiv: nb(phi, T('Poussée minimale : angle φ équivalent', 'Minimum earth pressure: equivalent friction angle')), ...option };
+  return { mode: 'kah', kah: nb(kah, T('Poussée minimale : k_ah', 'Minimum earth pressure: k_ah')), ...option };
 }
 
 /** Surlongueur de fiche (T5) : 'forfait' par defaut ; 'lackner' seulement si choisie (le refus berlinoise suit). */

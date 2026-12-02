@@ -59,13 +59,23 @@ describe('T5 surlongueur de fiche (EAB R 25, R 26)', () => {
     });
   });
 
-  it('e_phC,d a la main : K_p(phi_d, delta_C = 0) sigma_v au pied, surcharge variable non comptee, / gamma_R,e', () => {
+  it('e_phC,d a la main : phi et c CARACTERISTIQUES (EAU 8.2.9, EAB R 26, 6), K_p(phi_k, delta_C = 0), / gamma_R,e', () => {
     const d = console_('lackner');
-    const j = jeuxParoi(d)[0];
-    const s = verifierParoi(d).combinaisons[0].surlongueur!;
-    const phiD = Math.atan(Math.tan(rad(32)) / j.gPhi);
-    const attendu = (coefficientKq(phiD, 0, false) * 18 * (3 + s.t1)) / j.gRe;
-    expect(rel(s.ephC!, attendu)).toBeLessThan(1e-9);
+    const js = jeuxParoi(d);
+    expect(js.some((j) => j.gPhi > 1)).toBe(true); // le jeu b de la 2e generation distingue phi_k de phi_d
+    verifierParoi(d).combinaisons.forEach((x, k) => {
+      const s = x.surlongueur!;
+      const attendu = (coefficientKq(rad(32), 0, false) * 18 * (3 + s.t1)) / js[k].gRe;
+      expect(rel(s.ephC!, attendu)).toBeLessThan(1e-9);
+    });
+  });
+
+  it('forfait t1/5 avec pression d eau : alerte (EAU 8.2.9) ; ni a sec, ni en Lackner', () => {
+    const mouille = { eau: { zTerre: 1, zFouille: 3.5, ecoulement: false } };
+    const alerte = (a: string[]): boolean => a.some((x) => x.includes('EAU 8.2.9'));
+    expect(alerte(verifierParoi(console_('forfait', mouille)).alertes)).toBe(true);
+    expect(alerte(verifierParoi(console_('forfait')).alertes)).toBe(false);
+    expect(alerte(verifierParoi(console_('lackner', mouille)).alertes)).toBe(false);
   });
 
   it('pied libre : pas de surlongueur ; berlinoise : Lackner refuse (R 25, 7)', () => {

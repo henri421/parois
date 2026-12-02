@@ -148,7 +148,7 @@ export interface DonneesParoi {
    * Poussee minimale des couches coherentes (T4, EAB R 4) : angle phi_equiv (°) ou coefficient k_ah. Absent ou
    * null : inchange. Sans effet sur les couches sans cohesion (R 4, 4 a).
    */
-  pousseeMinimale?: { mode: 'phi'; phiEquiv: number } | { mode: 'kah'; kah: number } | null;
+  pousseeMinimale?: ({ mode: 'phi'; phiEquiv: number } | { mode: 'kah'; kah: number }) & { siKaImpose?: boolean } | null;
   /**
    * Surlongueur de fiche du pied encastre (T5) : 'forfait' (absent = forfait, 0,20 t1 de l'EAB R 25, 7 et R 26, 5)
    * ou 'lackner' (EAB R 26, 6, palplanches et parois moulees ; refuse pour la berlinoise).
@@ -463,6 +463,8 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
   const minimale = (sEff: number): number => {
     const pm = d.pousseeMinimale;
     if (!pm || !(c.c > 0)) return 0;
+    // K_a impose : plancher applique par defaut, retirable (choix de l'utilisateur, 02/12/2026).
+    if (c.KaImpose !== null && pm.siKaImpose === false) return 0;
     if (pm.mode === 'kah') return pm.kah * sEff;
     const phiEq = Math.atan(Math.tan(rad(pm.phiEquiv)) / j.gPhi);
     const deltaEq = c.phi > 0 ? Math.atan(c.kDeltaA * Math.tan(phiEq)) : 0;
@@ -1004,8 +1006,8 @@ function ficheLimite(d: DonneesParoi, j: Jeu, encastre: boolean): number | null 
 }
 
 /**
- * Contrainte passive de calcul e_phC,d au pied theorique z (EAB R 26, 6, Lackner) : cote terres, contrainte
- * effective, surcharges permanentes seules (repartie), divisee par gRe. Phi nul : Kp = 1, Kpc = 2.
+ * Contrainte passive de calcul e_phC,d au pied theorique z (EAB R 26, 6, Lackner ; EAU 8.2.9) : cote terres,
+ * contrainte effective, surcharges permanentes seules (repartie), parametres caracteristiques, divisee par gRe. Phi nul : Kp = 1, Kpc = 2.
  */
 function ephCLackner(d: DonneesParoi, j: Jeu, z: number, L: number): number {
   const c = coucheEn(d, z + 1e-7);
@@ -1014,11 +1016,11 @@ function ephCLackner(d: DonneesParoi, j: Jeu, z: number, L: number): number {
   let qG = 0;
   for (const ch of d.charges) if (ch.type === 'repartie' && ch.nature === 'permanente') qG += ch.q;
   const sEff = poids(d, 0, z, d.eau.zTerre) - ua + qG;
-  const phiD = c.phi > 0 ? Math.atan(Math.tan(rad(c.phi)) / j.gPhi) : 0;
-  const cD = c.phi > 0 ? c.c / j.gC : c.c / j.gCu;
-  const Kp = phiD > 0 ? coefficientKq(phiD, 0, false) : 1;
-  const Kpc = phiD > 0 ? (Kp - 1) / Math.tan(phiD) : 2;
-  return (sEff * Kp + cD * Kpc) / j.gRe;
+  // EAU 8.2.9 et EAB R 26, 6 : e_phC,k avec phi'_k et c'_k caracteristiques, puis / gamma_R,e (pas de gamma_phi).
+  const phiK = c.phi > 0 ? rad(c.phi) : 0;
+  const Kp = phiK > 0 ? coefficientKq(phiK, 0, false) : 1;
+  const Kpc = phiK > 0 ? (Kp - 1) / Math.tan(phiK) : 2;
+  return (sEff * Kp + c.c * Kpc) / j.gRe;
 }
 
 /** Fiche minimale d'une combinaison, sa surlongueur (T5) et le rho des efforts (fiche / pied theorique). */
@@ -1202,6 +1204,9 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
     alertes.push(`Gradient ascendant ${gradient.toFixed(2)} supérieur au gradient critique : vérifier le renard hydraulique.`);
   }
   if (g.mobilisation > 1) alertes.push('Butée insuffisante : augmenter la fiche.');
+  if (d.degreEncastrement > 0 && (d.surlongueur ?? 'forfait') === 'forfait' && d.eau.zTerre < d.L) {
+    alertes.push('Surlongueur forfaitaire t1/5 avec pression d’eau : l’EAU 8.2.9 ne l’admet que sans part notable de pression d’eau ; préférer Lackner.');
+  }
   if (d.couches.some((c) => c.phi > 40)) alertes.push('φ supérieur à 40° : coefficients de butée à apprécier avec prudence (7.5.3.3).');
   if (d.eau.zTerre > 0) alertes.push('Le 7.4.1 demande une situation accidentelle avec nappe en surface, sauf drainage ou impossibilité : à vérifier.');
   if (d.partK0 === 0 && d.appuis.length > 0 && d.redistribution.forme === 'aucune') {

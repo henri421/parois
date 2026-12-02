@@ -76,6 +76,29 @@ describe('T4 poussee minimale (EAB R 4)', () => {
     expect(pressionsEn(paroi(0, 40, { mode: 'phi', phiEquiv: 40 }), K, 2, 1e-7, 20).eG).toBeCloseTo(Math.max(avant, eq), 9);
   });
 
+  it('K_a impose : minimale appliquee par defaut, retirable (siKaImpose: false)', () => {
+    const avecKa = (pm: DonneesParoi['pousseeMinimale']): DonneesParoi => {
+      const d = paroi(20, 10, pm);
+      return { ...d, couches: [{ ...d.couches[0], KaImpose: 0.3 }] };
+    };
+    const sans = pressionsEn(avecKa(null), K, 2, 1e-7, 20).eG;
+    const defaut = pressionsEn(avecKa({ mode: 'phi', phiEquiv: 40 }), K, 2, 1e-7, 20).eG;
+    const eq = coefficientKq(rad(40), 0, true) * 36;
+    expect(eq).toBeGreaterThan(sans);
+    expect(defaut).toBeCloseTo(eq, 9);
+    expect(pressionsEn(avecKa({ mode: 'phi', phiEquiv: 40, siKaImpose: false }), K, 2, 1e-7, 20).eG).toBeCloseTo(sans, 12);
+    // Sans K_a impose, l'option est sans effet.
+    expect(pressionsEn(paroi(20, 10, { mode: 'phi', phiEquiv: 40, siKaImpose: false }), K, 2, 1e-7, 20).eG).toBeCloseTo(eq, 9);
+  });
+
+  it('saisie : case coche par defaut ; decochee, siKaImpose false', () => {
+    const s = saisieParDefaut();
+    expect(s.minimaleSiKaImpose).toBe(true);
+    const l = lireSaisie({ ...s, phiEquiv: '40', minimaleSiKaImpose: false });
+    if (!l.ok) throw new Error(l.message);
+    expect(l.calcul.donnees.pousseeMinimale).toEqual({ mode: 'phi', phiEquiv: 40, siKaImpose: false });
+  });
+
   it('verification : refus d un phi_equiv hors de ]0 ; 60] ou d un k_ah hors de ]0 ; 1[', () => {
     expect(() => verifierParoi(paroi(20, 10, { mode: 'phi', phiEquiv: 0 }))).toThrow();
     expect(() => verifierParoi(paroi(20, 10, { mode: 'phi', phiEquiv: 70 }))).toThrow();

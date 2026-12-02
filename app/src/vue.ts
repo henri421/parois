@@ -367,8 +367,8 @@ export function verdictsHtml(c: Calcul, r: ResultatParoi & { global?: FacteurGlo
   }
   for (const v of fond.vertical) {
     const corps = T(
-      `Butée vers le haut ${aff(v.buteeHaut, 1)} kN/m ; vers le bas : appuis ${aff(v.appuisBas, 1)}, poussée ${aff(v.pousseeBas, 1)}, poids de la paroi ${aff(v.poidsParoi, 1)} kN/m ; force nette en pied à reprendre ${aff(v.netBas, 1)} kN/m (outil Pieux).`,
-      `Passive resistance upwards ${aff(v.buteeHaut, 1)} kN/m; downwards: supports ${aff(v.appuisBas, 1)}, earth thrust ${aff(v.pousseeBas, 1)}, wall weight ${aff(v.poidsParoi, 1)} kN/m; net force at the toe to be resisted ${aff(v.netBas, 1)} kN/m (Piles tool).`);
+      `Butée vers le haut ${aff(v.buteeHaut, 1)} kN/m ; vers le bas : appuis ${aff(v.appuisBas, 1)}, poussée ${aff(v.pousseeBas, 1)}, poids de la paroi ${aff(v.poidsParoi, 1)} kN/m ; force nette en pied à reprendre ${aff(v.netBas, 1)} kN/m (outil Pieux).${v.variablesEcartees ? ' Calcul sans actions variables, défavorable (EAB R 9, 4).' : ''}`,
+      `Passive resistance upwards ${aff(v.buteeHaut, 1)} kN/m; downwards: supports ${aff(v.appuisBas, 1)}, earth thrust ${aff(v.pousseeBas, 1)}, wall weight ${aff(v.poidsParoi, 1)} kN/m; net force at the toe to be resisted ${aff(v.netBas, 1)} kN/m (Piles tool).${v.variablesEcartees ? ' Computed without variable actions, unfavourable (EAB R 9, 4).' : ''}`);
     h += carteTaux(`${T('Équilibre vertical', 'Vertical equilibrium')} · ${nomCombinaison(v.combinaison)}`, cl.vertical, v.taux, corps, false, 'vertical');
   }
   const s = r.service;
