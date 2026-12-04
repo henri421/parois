@@ -265,7 +265,7 @@ function lirePolygone(brut: string): [number, number][] {
   });
 }
 
-const FORMES: readonly FormeRedistribution[] = ['aucune', 'rectangle', 'triangle-haut', 'triangle-milieu', 'triangle-bas', 'trapeze', 'polygone'];
+const FORMES: readonly FormeRedistribution[] = ['aucune', 'eab', 'rectangle', 'triangle-haut', 'triangle-milieu', 'triangle-bas', 'trapeze', 'polygone'];
 
 function lireNorme(s: Saisie): NormeParoi {
   if (s.generation === '2e') {

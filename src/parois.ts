@@ -22,6 +22,7 @@ import {
   type Risque,
   type ValeurSourcee,
 } from 'sol-ec7';
+import { figureEab, type FigureEab } from 'sol-ec7';
 import { buteeBerlinoise } from './butee-spatiale';
 
 export const GAMMA_W = 10;
@@ -71,7 +72,9 @@ export interface Appui {
 }
 
 export type FormeRedistribution =
-  | 'aucune' | 'rectangle' | 'triangle-haut' | 'triangle-milieu' | 'triangle-bas' | 'trapeze' | 'polygone';
+  | 'aucune' | 'rectangle' | 'triangle-haut' | 'triangle-milieu' | 'triangle-bas' | 'trapeze' | 'polygone'
+  /** Figure de l'EAB (R 69 berlinoise, R 70 palplanches), choisie d'apres les appuis : moteur sol-ec7. */
+  | 'eab';
 
 export interface Redistribution {
   forme: FormeRedistribution;
@@ -555,7 +558,7 @@ function anglesCoin(d: DonneesParoi, j: Jeu): { phi: number; theta: number } {
   return { phi, theta: angleGlissementActif(phi, Math.atan(c.kDeltaA * Math.tan(phi))) };
 }
 
-const FORMES: Record<Exclude<FormeRedistribution, 'aucune' | 'polygone'>, readonly (readonly [number, number])[]> = {
+const FORMES: Record<Exclude<FormeRedistribution, 'aucune' | 'polygone' | 'eab'>, readonly (readonly [number, number])[]> = {
   rectangle: [[0, 1], [1, 1]],
   'triangle-haut': [[0, 1], [1, 0]],
   'triangle-milieu': [[0, 0], [0.5, 1], [1, 0]],
@@ -563,7 +566,18 @@ const FORMES: Record<Exclude<FormeRedistribution, 'aucune' | 'polygone'>, readon
   trapeze: [[0, 0], [0.2, 1], [0.8, 1], [1, 0]],
 };
 
-function polygoneDe(r: Redistribution): readonly (readonly [number, number])[] {
+/**
+ * Figure de l'EAB pour la paroi : R 69 si berlinoise, R 70 sinon ; appuis compris entre la tete et le
+ * fond de fouille, dans le repere de la redistribution (z depuis la tete, hauteur H). Moteur sol-ec7.
+ */
+export function figureEabParoi(d: DonneesParoi): FigureEab {
+  const appuis = [...new Set(d.appuis.map((a) => a.z).filter((z) => z >= 0 && z <= d.H))].sort((a, b) => a - b);
+  return figureEab({ paroi: d.berlinoise ? 'berlinoise' : 'palplanches', H: d.H, appuis });
+}
+
+/** Polygone de redistribution ; null quand la figure de l'EAB garde le diagramme classique. */
+function polygoneDe(r: Redistribution, d: DonneesParoi): readonly (readonly [number, number])[] | null {
+  if (r.forme === 'eab') return figureEabParoi(d).polygone;
   if (r.forme === 'polygone') {
     const p = r.polygone ?? [];
     if (p.length < 2 || p[0][0] !== 0 || p[p.length - 1][0] !== 1) {
@@ -724,7 +738,8 @@ function chargesElements(d: DonneesParoi, j: Jeu, zn: number[], L: number): { A:
   }
   const r = d.redistribution;
   if (r.forme !== 'aucune') {
-    const poly = polygoneDe(r);
+    const poly = polygoneDe(r, d);
+    if (poly !== null) {
     let aire = 0;
     const pts = 400;
     for (let k = 0; k < pts; k += 1) aire += valeurPolygone(poly, (k + 0.5) / pts) / pts;
@@ -739,6 +754,7 @@ function chargesElements(d: DonneesParoi, j: Jeu, zn: number[], L: number): { A:
         P1[e][champ] = niveau * valeurPolygone(poly, zn[e] / d.H);
         P2[e][champ] = niveau * valeurPolygone(poly, zn[e + 1] / d.H);
       }
+    }
     }
   }
   const coin = anglesCoin(d, j);
@@ -1246,7 +1262,14 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
   }
   if (d.couches.some((c) => c.phi > 40)) alertes.push('φ supérieur à 40° : coefficients de butée à apprécier avec prudence (7.5.3.3).');
   if (d.eau.zTerre > 0) alertes.push('Le 7.4.1 demande une situation accidentelle avec nappe en surface, sauf drainage ou impossibilité : à vérifier.');
-  if (d.partK0 === 0 && d.appuis.length > 0 && d.redistribution.forme === 'aucune') {
+  const figure = d.redistribution.forme === 'eab' ? figureEabParoi(d) : null;
+  if (figure !== null) {
+    alertes.push(figure.polygone === null
+      ? `Redistribution EAB : ${figure.cas === 'console' ? 'paroi en console' : 'cas sans figure'}, diagramme classique conservé.`
+      : `Redistribution EAB : figure ${figure.figure} (${figure.source}).`);
+    for (const a of figure.avertissements) alertes.push(a);
+  }
+  if (d.partK0 === 0 && d.appuis.length > 0 && (d.redistribution.forme === 'aucune' || (figure !== null && figure.polygone === null))) {
     alertes.push('Paroi appuyée sans redistribution : la pression réelle se reporte vers les appuis (D.8, 7.5.3.1).');
   }
   if (combinaisons.some((c) => c.aLongueurSaisie !== null)) {

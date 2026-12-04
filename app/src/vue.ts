@@ -531,7 +531,7 @@ export function voletsHtml(r: Resultat): string {
 // -------------------------------------------------------------------------------------------------
 
 const FORMES_EN: Record<string, string> = {
-  aucune: 'none', rectangle: 'rectangle', trapeze: 'trapezium', 'triangle-haut': 'triangle, maximum at the top',
+  aucune: 'none', eab: 'EAB figure', rectangle: 'rectangle', trapeze: 'trapezium', 'triangle-haut': 'triangle, maximum at the top',
   'triangle-milieu': 'triangle, maximum at mid-height', 'triangle-bas': 'triangle, maximum at the bottom', polygone: 'custom',
 };
 
@@ -553,7 +553,7 @@ export function entreesParSection(c: Calcul): Record<'geometrie' | 'hypotheses' 
       ligne('m', T('Part de K_0 côté terre', 'Share of K_0 on the retained side'), aff(d.partK0, 2)),
       ...(d.pousseeMinimale ? [ligne('e_min', T('Poussée minimale des couches cohérentes (EAB R 4)', 'Minimum earth pressure of cohesive layers (EAB R 4)'), d.pousseeMinimale.mode === 'phi' ? `${sym('φ_eq')} = ${aff(d.pousseeMinimale.phiEquiv, 1)} °` : `${sym('k_ah')} = ${aff(d.pousseeMinimale.kah, 3)}`)] : []),
       ...(d.berlinoise ? [ligne('b_a', T('Berlinoise : largeur d’appui et entraxe', 'Soldier-pile wall: bearing width and spacing'), `b = ${aff(d.berlinoise.largeur, 2)} m ; a = ${aff(d.berlinoise.entraxe, 2)} m ; ${T('butée DIN 4085:2017', 'passive resistance DIN 4085:2017')}`)] : []),
-      ligne('', 'Redistribution', T(f, FORMES_EN[f] ?? f)),
+      ligne('', 'Redistribution', T(f === 'eab' ? 'figure de l’EAB' : f, FORMES_EN[f] ?? f)),
     ],
     eau: [
       ligne('z_w,a', T('Nappe côté terre', 'Water table, retained side'), `${aff(d.eau.zTerre, 2)} m`),

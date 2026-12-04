@@ -16,7 +16,7 @@ Page publiée : <https://henri421.github.io/parois/>.
 - **Butée mobilisée** par combinaison et **fiche minimale**.
 - **Diagrammes** q, V, M, et déplacement w indicatif, le long de la paroi.
 - **Efforts** dans la paroi, les appuis (tirants, butons, inclinés, efforts imposés) et les liernes.
-- **Redistributions** de la poussée (rectangle, triangles, trapèze, polygone saisi) ; charges en bande élastiques ou par coin de poussée.
+- **Redistributions** de la poussée : figure de l’EAB retenue d’après le type de paroi et les appuis (R 69, R 70, moteur commun `sol-ec7`), ou forme imposée (rectangle, triangles, trapèze, polygone saisi) ; charges en bande élastiques ou par coin de poussée.
 - **Phasage** : fouille par phases, appuis posés au fil des phases, enveloppe des efforts.
 - **Fond de fouille** : soulèvement hydraulique, soulèvement du fond en argile ; **équilibre vertical** de la paroi.
 - **Résistance de l’acier** : profilés de berlinoise, butons et liernes (EN 1993-1-1, 6.2 et 6.3).

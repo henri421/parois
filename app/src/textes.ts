@@ -34,6 +34,13 @@ const EXACTES: Record<string, string> = {
   'Butée : surfaces courbes ou planes.': 'Passive resistance: curved or plane slip surfaces.',
   'Le 7.4.1 demande une situation accidentelle avec nappe en surface, sauf drainage ou impossibilité : à vérifier.':
     '7.4.1 requires an accidental situation with the water table at the surface, unless drained or impossible: to be checked.',
+  'Redistribution EAB : paroi en console, diagramme classique conservé.': 'EAB redistribution: cantilever wall, classical diagram kept.',
+  'Redistribution EAB : cas sans figure, diagramme classique conservé.': 'EAB redistribution: no figure for this case, classical diagram kept.',
+  'EAB R 5, 1 : écran en console ou appui souple, distribution classique.': 'EAB R 5, 1: cantilever wall or flexible support, classical distribution.',
+  'Forme relevée sur la figure de l’EAB, non chiffrée dans le texte : à vérifier, le polygone est modifiable.':
+    'Shape read from the EAB figure, not quantified in the text: to be checked; a custom polygon can be entered instead.',
+  'Choix entre les figures à deux appuis : seuils de l’outil (haut ≤ 0,1 H : au niveau du terrain ; bas ≤ 0,5 H : moitié haute ; bas entre 0,4 H et 0,6 H : vers mi-hauteur), l’EAB étant qualitatif. La figure peut être imposée.':
+    'Choice between the two-support figures: thresholds of the tool (top ≤ 0.1 H: at ground level; bottom ≤ 0.5 H: upper half; bottom between 0.4 H and 0.6 H: near mid-height), the EAB being qualitative. The figure can be imposed.',
   'Paroi appuyée sans redistribution : la pression réelle se reporte vers les appuis (D.8, 7.5.3.1).':
     'Supported wall without redistribution: the actual pressure shifts towards the supports (D.8, 7.5.3.1).',
   'Paroi plus longue que la fiche minimale : efforts calculés à H + fiche minimale (butée pleinement mobilisée) ; ceux à la longueur saisie sont donnés pour information.':
@@ -80,6 +87,7 @@ const EXACTES: Record<string, string> = {
 };
 
 const REGLES: RegleDePhrase[] = [
+  [/^Redistribution EAB : figure (.+) ((.+)).$/, (_m, fig, src) => `EAB redistribution: figure ${fig} (${src.replace(/3e éd./, '3rd ed.').replace(/ et /g, ' and ')}).`],
   [/^(Phase d+) : fond de fouille entre 0 et (.+) m (fond final).$/, (_m, p, h) => `${p}: excavation level between 0 and ${h} m (final level).`],
   [/^(Phase d+) : l’eau côté fouille ne peut pas être au-dessus du fond de fouille.$/, (_m, p) => `${p}: the water on the excavation side cannot be above the excavation level.`],
   [/^(Phase d+) : appui inconnu « (.+) ».$/, (_m, p, a) => `${p}: unknown support “${a}”.`],
