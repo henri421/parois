@@ -470,7 +470,12 @@ function minimaleConcerne(d: DonneesParoi, c: Couche): PousseeMinimale | null {
   return pm;
 }
 
-/** Coefficient horizontal de la poussee minimale : phi_equiv reduit par gamma_phi, delta transpose (R 4, 3 b), ou k_ah. */
+/**
+ * Coefficient horizontal de la poussee minimale : phi_equiv reduit par gamma_phi, delta transpose (R 4, 3 b), ou k_ah.
+ * L'EAB (approche DA2) majore la minimale caracteristique par gamma_G (R 80, 6 a) ; en approche par les materiaux,
+ * reduire phi_equiv par gamma_phi l'augmente de facon comparable (40° : K 0,217 -> 0,284 pour 1,25, contre
+ * 0,217 x 1,35 = 0,293). Choix de l'outil, verifie le 04/12/2026 ; sans effet en DA2 (gamma_phi = 1).
+ */
 function kMinimale(pm: PousseeMinimale, c: Couche, j: Jeu): number {
   if (pm.mode === 'kah') return pm.kah;
   const phiEq = Math.atan(Math.tan(rad(pm.phiEquiv)) / j.gPhi);

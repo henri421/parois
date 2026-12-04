@@ -79,6 +79,16 @@ describe('poussee minimale par couche (EAB R 4, 4 b et R 6, 4)', () => {
     expect(pressionsEn(paroi([sable, argile(20)], PHI40), K, 4, 1e-7, 9).eG).toBeCloseTo(Ka40 * 19 * 4, 9);
   });
 
+  it('argile non drainee sous la nappe : contraintes effectives, eau a part (EAB R 94, R 95, 3)', () => {
+    // c_u = 30, gamma = gamma_sat = 18, nappe en surface : sigma'_v = 8 z. Classique : max(8 z - 60, 0), nulle jusqu a 7,5 m,
+    // E = 4 (81 - 56,25) - 60 x 1,5 = 9 ; minimale : 0,21744 x 8 x 81 / 2 = 70,4 : retenue. A 4 m : K_a(40°) x 32, eau 40 a part.
+    const nd: Couche = { nom: 'Argile molle', h: 40, gamma: 18, gammaSat: 18, phi: 0, c: 30, kDeltaA: 0, kDeltaP: 0, KaImpose: null, KpImpose: null };
+    const d = { ...paroi([nd], PHI40, 0), eau: { zTerre: 0, zFouille: 5, ecoulement: false } };
+    const p = pressionsEn(d, K, 4, 1e-7, 9);
+    expect(p.eG).toBeCloseTo(Ka40 * 32, 9);
+    expect(p.eau).toBeCloseTo(40, 9);
+  });
+
   it('comparaison « point » : ancien plancher point par point (comme GGU), surcharge comprise', () => {
     const pm = { ...PHI40, comparaison: 'point' } as const;
     const p = pressionsEn(paroi([argile(10)], pm), K, 1.5, 1e-7, 9);
