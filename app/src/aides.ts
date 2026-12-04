@@ -106,6 +106,9 @@ const AIDES: Record<string, Aide> = {
   kahMin: () => T(
     'Poussée minimale donnée directement par son coefficient horizontal : e<sub>min</sub> = k<sub>ah</sub> · σ′<sub>v</sub>. k<sub>ah</sub> ≈ 0,18 correspond à peu près à φ<sub>equiv</sub> = 40°. Vide : non appliquée.',
     'Minimum earth pressure given directly by its horizontal coefficient: e<sub>min</sub> = k<sub>ah</sub> · σ′<sub>v</sub>. k<sub>ah</sub> ≈ 0.18 roughly corresponds to φ<sub>equiv</sub> = 40°. Empty: not applied.'),
+  minimaleComparaison: () => T(
+    'Résultantes (EAB R 4, 4 b) : pour chaque couche cohérente, la poussée calculée avec φ et c (tractions négligées) et celle de φ<sub>equiv</sub> sont intégrées sur la hauteur de la couche ; la plus grande gouverne toute la couche. La surcharge répartie garde K<sub>a</sub>(φ<sub>k</sub>) et ne se compense pas avec les tractions (R 6, 4). Point par point : plancher à chaque profondeur, surcharge comprise, comme GGU ; plus prudent, utile pour comparer.',
+    'Resultants (EAB R 4, 4 b): for each cohesive layer, the pressure computed with φ and c (tension neglected) and that of φ<sub>equiv</sub> are integrated over the layer height; the larger governs the whole layer. The distributed surcharge keeps K<sub>a</sub>(φ<sub>k</sub>) and is not offset by tension (R 6, 4). Point by point: floor at each depth, surcharge included, as GGU; more cautious, useful for comparison.'),
   minimaleSiKaImpose: () => T(
     'Décochée : une couche à K<sub>a</sub> imposé garde exactement le coefficient saisi, sans plancher de poussée minimale.',
     'Unticked: a layer with an imposed K<sub>a</sub> keeps exactly the entered coefficient, without the minimum earth pressure floor.'),

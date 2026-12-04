@@ -73,6 +73,8 @@ export interface Saisie {
   kahMin?: string;
   /** Poussee minimale aussi sur les couches a K_a impose (defaut true ; absent des fichiers anciens). */
   minimaleSiKaImpose?: boolean;
+  /** Comparaison de la poussee minimale : 'couche' (defaut, EAB R 4, 4 b) ou 'point' (comme GGU) ; absente des fichiers anciens. */
+  minimaleComparaison?: string;
   /** Surlongueur de fiche (T5) : 'forfait' (defaut, absent des fichiers anciens) ou 'lackner'. */
   surlongueur?: string;
   /** Butee (T8) : 'courbe' (defaut, absent des fichiers anciens) ou 'plane'. */
@@ -153,7 +155,7 @@ export function saisieParDefaut(): Saisie {
     charges: [nouvelleCharge()],
     generation: '2e', cc: 'CC2', approche2: 'a+b', profil: 'recommande', approche1: 'DA1', risque: 'normal',
     gG: '', gQ: '', gPhi: '', gC: '', gCu: '', gRe: '',
-    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5', largeurAppui: '', phiEquiv: '', kahMin: '', minimaleSiKaImpose: true, surlongueur: 'forfait', methodeButee: 'courbe',
+    profilParoi: '', nuance: 'S235', entraxeProfils: '2,5', largeurAppui: '', phiEquiv: '', kahMin: '', minimaleSiKaImpose: true, minimaleComparaison: 'couche', surlongueur: 'forfait', methodeButee: 'courbe',
     typeParoi: 'berlinoise', epaisseurPanneau: '0,6', fckPanneau: '30', fykPanneau: '500',
     aTerrePanneau: '0,06', aFouillePanneau: '0,06', AsTerrePanneau: '1500', AsFouillePanneau: '1500',
     diametrePieux: '0,8', entraxePieux: '1,2', fckPieux: '30', fykPieux: '500',
@@ -309,7 +311,11 @@ function lirePousseeMinimale(s: Saisie): DonneesParoi['pousseeMinimale'] {
     throw new Refus(T('Poussée minimale : renseigner l’angle φ équivalent ou le coefficient k_ah, pas les deux.', 'Minimum earth pressure: enter the equivalent friction angle or the coefficient k_ah, not both.'));
   }
   // Case decochee seulement : le champ n'apparait pas sinon (fichiers et donnees inchanges).
-  const option = s.minimaleSiKaImpose === false ? { siKaImpose: false } : {};
+  const option = {
+    ...(s.minimaleSiKaImpose === false ? { siKaImpose: false } : {}),
+    // 'point' seulement : la comparaison par couche (EAB R 4, 4 b) est le defaut du moteur.
+    ...(s.minimaleComparaison === 'point' ? { comparaison: 'point' as const } : {}),
+  };
   if (!vide(phi)) return { mode: 'phi', phiEquiv: nb(phi, T('Poussée minimale : angle φ équivalent', 'Minimum earth pressure: equivalent friction angle')), ...option };
   return { mode: 'kah', kah: nb(kah, T('Poussée minimale : k_ah', 'Minimum earth pressure: k_ah')), ...option };
 }

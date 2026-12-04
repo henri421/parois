@@ -87,6 +87,8 @@ const EXACTES: Record<string, string> = {
 };
 
 const REGLES: RegleDePhrase[] = [
+  [/^Poussée minimale (EAB R 4, 4 b) : la résultante de (.+) gouverne (la couche|les couches) (.+).$/,
+    (_m, v, n, c) => `Minimum earth pressure (EAB R 4, 4 b): the resultant of ${v} governs ${n === 'la couche' ? 'layer' : 'layers'} ${c.replace(/« /g, '“').replace(/ »/g, '”')}.`],
   [/^Redistribution EAB : figure (.+) ((.+)).$/, (_m, fig, src) => `EAB redistribution: figure ${fig} (${src.replace(/3e éd./, '3rd ed.').replace(/ et /g, ' and ')}).`],
   [/^(Phase d+) : fond de fouille entre 0 et (.+) m (fond final).$/, (_m, p, h) => `${p}: excavation level between 0 and ${h} m (final level).`],
   [/^(Phase d+) : l’eau côté fouille ne peut pas être au-dessus du fond de fouille.$/, (_m, p) => `${p}: the water on the excavation side cannot be above the excavation level.`],

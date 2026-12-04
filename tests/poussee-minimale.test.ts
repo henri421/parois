@@ -21,7 +21,8 @@ function paroi(phi: number, c: number, pm: DonneesParoi['pousseeMinimale'], kDel
     appuis: [{ nom: 'B1', type: 'buton', z: 1, inclinaison: 0, entraxe: 3, EA: null, longueur: null, effortImpose: null, lierne: null }],
     degreEncastrement: 0, partK0: 0, redistribution: { forme: 'aucune' },
     norme: { generation: 2, cc: 'CC2', approche: 'a+b' },
-    ...(pm === undefined ? {} : { pousseeMinimale: pm }),
+    // Comparaison point par point : le comportement verifie ici (04/12 : 'couche' devient le defaut, EAB R 4, 4 b).
+    ...(pm === undefined ? {} : { pousseeMinimale: pm && { comparaison: 'point' as const, ...pm } }),
   };
 }
 

@@ -122,6 +122,12 @@
             <label class="ligne"><span data-aide="partK0">Share of K<sub>0</sub> (0 = K<sub>a</sub>, 1 = K<sub>0</sub>)</span><input type="text" inputmode="decimal" data-champ="partK0" /></label>
             <label class="ligne"><span data-aide="phiEquiv">Minimum earth pressure: equivalent friction angle φ (°, empty: not applied)</span><input type="text" inputmode="decimal" data-champ="phiEquiv" /></label>
             <label class="ligne"><span data-aide="kahMin">Minimum earth pressure: k<sub>ah</sub> (empty: not applied)</span><input type="text" inputmode="decimal" data-champ="kahMin" /></label>
+            <label class="ligne"><span data-aide="minimaleComparaison">Minimum earth pressure: comparison</span>
+              <select data-champ="minimaleComparaison">
+                <option value="couche">Resultants, layer by layer (EAB R 4)</option>
+                <option value="point">Point by point, surcharge included (as GGU)</option>
+              </select>
+            </label>
             <label class="coche"><input type="checkbox" data-champ="minimaleSiKaImpose" /> <span data-aide="minimaleSiKaImpose">Minimum earth pressure also applied to layers with imposed K<sub>a</sub></span></label>
             <label class="ligne"><span data-aide="forme">Redistribution</span>
               <select data-champ="forme">

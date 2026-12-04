@@ -150,8 +150,11 @@ export interface DonneesParoi {
   /**
    * Poussee minimale des couches coherentes (T4, EAB R 4) : angle phi_equiv (°) ou coefficient k_ah. Absent ou
    * null : inchange. Sans effet sur les couches sans cohesion (R 4, 4 a).
+   * comparaison : 'couche' (absent, EAB R 4, 4 b et R 6, 4) compare les resultantes de chaque couche coherente,
+   * la plus grande gouverne la couche, la surcharge garde K_a(phi_k) ; 'point' : plancher point par point,
+   * surcharge comprise (ancien comportement, comme GGU).
    */
-  pousseeMinimale?: ({ mode: 'phi'; phiEquiv: number } | { mode: 'kah'; kah: number }) & { siKaImpose?: boolean } | null;
+  pousseeMinimale?: ({ mode: 'phi'; phiEquiv: number } | { mode: 'kah'; kah: number }) & { siKaImpose?: boolean; comparaison?: 'couche' | 'point' } | null;
   /**
    * Surlongueur de fiche du pied encastre (T5) : 'forfait' (absent = forfait, 0,20 t1 de l'EAB R 25, 7 et R 26, 5)
    * ou 'lackner' (EAB R 26, 6, palplanches et parois moulees ; refuse pour la berlinoise).
@@ -457,6 +460,85 @@ export interface Pressions {
   butee: number;
 }
 
+type PousseeMinimale = NonNullable<DonneesParoi['pousseeMinimale']>;
+
+/** Poussee minimale applicable a la couche : coherente, et K_a impose sauf refus (choix du 02/12/2026). */
+function minimaleConcerne(d: DonneesParoi, c: Couche): PousseeMinimale | null {
+  const pm = d.pousseeMinimale;
+  if (!pm || !(c.c > 0)) return null;
+  if (c.KaImpose !== null && pm.siKaImpose === false) return null;
+  return pm;
+}
+
+/** Coefficient horizontal de la poussee minimale : phi_equiv reduit par gamma_phi, delta transpose (R 4, 3 b), ou k_ah. */
+function kMinimale(pm: PousseeMinimale, c: Couche, j: Jeu): number {
+  if (pm.mode === 'kah') return pm.kah;
+  const phiEq = Math.atan(Math.tan(rad(pm.phiEquiv)) / j.gPhi);
+  const deltaEq = c.phi > 0 ? Math.atan(c.kDeltaA * Math.tan(phiEq)) : 0;
+  return coefficientKq(phiEq, deltaEq, true) * Math.cos(deltaEq);
+}
+
+/**
+ * Poussee active horizontale d'une couche, separee en partie propre (poids et cohesion, signee) et partie
+ * due a la surcharge repartie (K_a(phi_k) q, R 6, 4). Non drainee : sigma - K c_u et q.
+ */
+function actifPropre(c: Couche, j: Jeu): { propre: (s1: number) => number; surcharge: (q: number) => number } {
+  if (c.phi > 0) {
+    const phiD = Math.atan(Math.tan(rad(c.phi)) / j.gPhi);
+    const cD = c.c / j.gC;
+    const da = Math.atan(c.kDeltaA * Math.tan(phiD));
+    const Ka = c.KaImpose !== null ? c.KaImpose / Math.cos(da) : coefficientKq(phiD, da, true);
+    const Kac = (1 / Math.cos(da) - Ka) / Math.tan(phiD);
+    return { propre: (s1) => (Ka * s1 - Kac * cD) * Math.cos(da), surcharge: (q) => Ka * q * Math.cos(da) };
+  }
+  const cD = c.c / j.gCu;
+  const Ka = coefficientNonDraine(c.kDeltaA);
+  return { propre: (s1) => s1 - Ka * cD, surcharge: (q) => q };
+}
+
+const CHOIX_MINIMALE = new WeakMap<DonneesParoi, Map<string, boolean>>();
+
+/**
+ * EAB R 4, 4 b : la poussee minimale gouverne-t-elle la couche k ? Resultantes horizontales de la partie propre
+ * sur la hauteur de la couche le long de la paroi (jusqu'au pied, ou au fond de fouille pour une berlinoise) :
+ * classique sans les tractions (R 4, 3 a) contre minimale (R 4, 3 b). Integration par le point milieu.
+ */
+export function minimaleGouverne(d: DonneesParoi, j: Jeu, L: number, k: number): boolean {
+  const c = d.couches[k];
+  const pm = c === undefined ? null : minimaleConcerne(d, c);
+  if (pm === null || pm.comparaison === 'point') return false;
+  let cache = CHOIX_MINIMALE.get(d);
+  if (cache === undefined) {
+    cache = new Map();
+    CHOIX_MINIMALE.set(d, cache);
+  }
+  const cle = `${j.gPhi}|${j.gC}|${j.gCu}|${L}|${k}`;
+  const connu = cache.get(cle);
+  if (connu !== undefined) return connu;
+  const a0 = teteLibre(d);
+  const haut = a0 + d.couches.slice(0, k).reduce((t, x) => t + x.h, 0);
+  const bas = Math.min(k === d.couches.length - 1 ? Infinity : haut + c.h, d.berlinoise ? d.H : L);
+  let retenue = false;
+  if (bas > haut) {
+    const i = gradientHydraulique(d, L);
+    const act = actifPropre(c, j);
+    const kMin = kMinimale(pm, c, j);
+    const n = 400;
+    const dz = (bas - haut) / n;
+    let Ec = 0;
+    let Em = 0;
+    for (let m = 0; m < n; m += 1) {
+      const z = haut + (m + 0.5) * dz;
+      const s1 = poids(d, 0, z, d.eau.zTerre) - GAMMA_W * Math.max(0, z - d.eau.zTerre) * (1 - i);
+      Ec += Math.max(act.propre(s1), 0) * dz;
+      Em += kMin * s1 * dz;
+    }
+    retenue = Em > Ec;
+  }
+  cache.set(cle, retenue);
+  return retenue;
+}
+
 export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: number): Pressions {
   const c = coucheEn(d, z + eps);
   const i = gradientHydraulique(d, L);
@@ -479,17 +561,14 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
   const profondeurFouille = z + eps >= d.H;
   const svp = profondeurFouille ? poids(d, d.H, z, zFouille) + Math.max(0, d.H - zFouille) * GAMMA_W : 0;
   const s2 = Math.max(0, svp - up);
-  // Poussee minimale (T4, EAB R 4, 3 a 5) : plancher de la poussee active, couche coherente seulement.
-  const minimale = (sEff: number): number => {
-    const pm = d.pousseeMinimale;
-    if (!pm || !(c.c > 0)) return 0;
-    // K_a impose : plancher applique par defaut, retirable (choix de l'utilisateur, 02/12/2026).
-    if (c.KaImpose !== null && pm.siKaImpose === false) return 0;
-    if (pm.mode === 'kah') return pm.kah * sEff;
-    const phiEq = Math.atan(Math.tan(rad(pm.phiEquiv)) / j.gPhi);
-    const deltaEq = c.phi > 0 ? Math.atan(c.kDeltaA * Math.tan(phiEq)) : 0;
-    return coefficientKq(phiEq, deltaEq, true) * Math.cos(deltaEq) * sEff;
-  };
+  // Poussee minimale (T4, EAB R 4, 3 a 5) : couche coherente seulement. Par couche (defaut) : la resultante
+  // la plus grande gouverne la couche (R 4, 4 b), la surcharge garde K_a(phi_k) (R 6, 4) ; par point : plancher.
+  const pm = minimaleConcerne(d, c);
+  const kMin = pm === null ? 0 : kMinimale(pm, c, j);
+  const parCouche = pm !== null && pm.comparaison !== 'point';
+  const gouverne = parCouche && minimaleGouverne(d, j, L, d.couches.indexOf(c));
+  const minimale = (sEff: number): number => (pm === null ? 0 : kMin * sEff);
+  const act = actifPropre(c, j);
   if (c.phi > 0) {
     const phiD = Math.atan(Math.tan(rad(c.phi)) / j.gPhi);
     const cD = c.c / j.gC;
@@ -498,7 +577,9 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
     const Kac = (1 / Math.cos(da) - Ka) / Math.tan(phiD);
     const K0 = 1 - Math.sin(phiD);
     terre = (q: number): number => {
-      const pa = Math.max((Ka * (s1 + q) - Kac * cD) * Math.cos(da), 0.1 * (s1 + q), minimale(s1 + q));
+      const pa = parCouche
+        ? Math.max((gouverne ? kMin * s1 : Math.max(act.propre(s1), 0)) + act.surcharge(q), 0.1 * (s1 + q))
+        : Math.max((Ka * (s1 + q) - Kac * cD) * Math.cos(da), 0.1 * (s1 + q), minimale(s1 + q));
       return (1 - d.partK0) * pa + d.partK0 * K0 * (s1 + q);
     };
     if (profondeurFouille) {
@@ -522,7 +603,9 @@ export function pressionsEn(d: DonneesParoi, j: Jeu, z: number, eps: number, L: 
     const cD = c.c / j.gCu;
     const Ka = coefficientNonDraine(c.kDeltaA);
     terre = (q: number): number => {
-      const pa = Math.max(s1 + q - Ka * cD, 0.1 * (sv + q) - ua, minimale(s1 + q));
+      const pa = parCouche
+        ? Math.max((gouverne ? kMin * s1 : Math.max(act.propre(s1), 0)) + act.surcharge(q), 0.1 * (sv + q) - ua)
+        : Math.max(s1 + q - Ka * cD, 0.1 * (sv + q) - ua, minimale(s1 + q));
       return (1 - d.partK0) * pa + d.partK0 * (s1 + q);
     };
     if (profondeurFouille) butee = s2 + coefficientNonDraine(c.kDeltaP) * cD;
@@ -1258,6 +1341,14 @@ export function verifierParoi(d: DonneesParoi): ResultatParoi {
     }
     if (sous.some((c) => c.phi > 0 && c.phi <= PHI_MAX_PLANE && c.KpImpose === null && c.kDeltaP > Math.tan((2 / 3) * rad(c.phi)) / Math.tan(rad(c.phi)) + 1e-9)) {
       alertes.push('Butée plane : δ_p ramené à 2/3 φ (EAB R 89, 5 b).');
+    }
+  }
+  const pmin = d.pousseeMinimale;
+  if (pmin && pmin.comparaison !== 'point') {
+    const noms = d.couches.filter((_c, k) => liste.some((j) => minimaleGouverne(d, j, d.L, k))).map((c) => `« ${c.nom} »`);
+    if (noms.length > 0) {
+      const valeur = pmin.mode === 'phi' ? `φ_eq = ${pmin.phiEquiv}°` : `k_ah = ${pmin.kah}`;
+      alertes.push(`Poussée minimale (EAB R 4, 4 b) : la résultante de ${valeur} gouverne ${noms.length > 1 ? 'les couches' : 'la couche'} ${noms.join(', ')}.`);
     }
   }
   if (d.couches.some((c) => c.phi > 40)) alertes.push('φ supérieur à 40° : coefficients de butée à apprécier avec prudence (7.5.3.3).');
